@@ -33,11 +33,13 @@ export const urlVitrine = (chemin: string | null | undefined) => (chemin ? (chem
 
 /** Médias livrés avec le site, montrés tant que le bureau n'a rien publié au même emplacement. */
 const defaut = (n: number, emplacement: EmplacementMedia, fichier: string, titre: string, legende = ''): MediaVitrine => ({
-  id: `defaut-${fichier}`, type: 'photo', emplacement, chemin: `/vitrine/${fichier}.webp`, apercu: null, youtube_id: null,
+  id: `defaut-${emplacement}-${fichier}`, type: 'photo', emplacement, chemin: `/vitrine/${fichier}.webp`, apercu: null, youtube_id: null,
   titre, legende, ordre: 1000 + n, publie: true, cree_le: '2026-11-28',
 })
 export const MEDIAS_PAR_DEFAUT: MediaVitrine[] = [
-  defaut(0, 'accueil', 'yeumbeul-nuit', 'Village planétaire de Yeumbeul'),
+  // Diaporama du haut de page (photos en largeur).
+  ...['yeumbeul-nuit', 'kits-assemblee', 'femmes-15aout', 'jeunes-09aout', 'ouakam-femmes', 'kits-table', 'accueil-ancien']
+    .map((f, n) => defaut(n, 'accueil', f, '')),
   defaut(0, 'fondatrice', 'fondatrice-sourire', 'Fatou Kiné Diakhaté'),
   defaut(1, 'galerie', 'kits-table', 'Remise des kits scolaires', 'Cartables et fournitures prêts à être remis aux élèves — 1er novembre 2026.'),
   defaut(2, 'galerie', 'mass-terrain', 'Aux côtés des familles sinistrées', 'Opération contre les inondations : la fondatrice sur le terrain avec les habitants.'),
@@ -50,6 +52,16 @@ export const MEDIAS_PAR_DEFAUT: MediaVitrine[] = [
   defaut(9, 'galerie', 'accueil-ancien', 'À l\'écoute des anciens', 'Échanges avec les notables du quartier.'),
   defaut(10, 'galerie', 'yeumbeul-nuit', 'Village planétaire de Yeumbeul', 'Une soirée avec les habitants — novembre 2026.'),
 ]
+
+/** Mélange stable pour une visite : même ordre tant que la graine ne change pas. */
+export function melanger<T extends { id: string }>(liste: T[], graine: number): T[] {
+  const poids = (id: string) => {
+    let h = Math.floor(graine * 2 ** 31) ^ 0x9e3779b9
+    for (let k = 0; k < id.length; k++) h = Math.imul(h ^ id.charCodeAt(k), 0x5bd1e995) ^ (h >>> 15)
+    return h >>> 0
+  }
+  return [...liste].sort((a, b) => poids(a.id) - poids(b.id))
+}
 
 /** Image d'aperçu d'un média (photo, vignette de vidéo ou de YouTube). */
 export function apercuMedia(m: MediaVitrine) {

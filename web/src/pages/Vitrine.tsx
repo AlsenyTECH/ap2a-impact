@@ -25,7 +25,7 @@ import bleuCadre from '@/assets/illustrations/ap2a/cadre-de-vie.svg'
 import bleuCitoyennete from '@/assets/illustrations/ap2a/citoyennete.svg'
 import { FondAccueil, Galerie, LecteurFilm } from '@/components/VitrineMedias'
 import { choisirMode, choisirTheme, useMode, useTheme } from '@/lib/theme'
-import { MEDIAS_PAR_DEFAUT, urlVitrine, useMediasVitrine, type EmplacementMedia } from '@/lib/vitrine'
+import { MEDIAS_PAR_DEFAUT, melanger, urlVitrine, useMediasVitrine, type EmplacementMedia } from '@/lib/vitrine'
 
 /** Coordonnées publiques de l'association (à compléter par le bureau). */
 const INSTAGRAM = 'https://www.instagram.com/ap2a_sn/'
@@ -209,10 +209,12 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
     const l = publies.filter((m) => m.emplacement === e)
     return l.length ? l : MEDIAS_PAR_DEFAUT.filter((m) => m.emplacement === e)
   }
-  const fond = du('accueil')[0]
+  const fonds = du('accueil')
+  // Un ordre différent à chaque visite pour la galerie.
+  const [graine] = useState(() => Math.random())
   const film = du('video')[0]
-  // La galerie additionne : les photos du bureau d'abord, puis celles livrées avec le site.
-  const galerie = [...publies.filter((m) => m.emplacement === 'galerie'), ...MEDIAS_PAR_DEFAUT.filter((m) => m.emplacement === 'galerie')]
+  // La galerie additionne les photos du bureau et celles livrées avec le site.
+  const galerie = melanger([...publies.filter((m) => m.emplacement === 'galerie'), ...MEDIAS_PAR_DEFAUT.filter((m) => m.emplacement === 'galerie')], graine)
   const portrait = du('fondatrice').find((m) => m.type === 'photo')
 
   const liens: [string, string][] = [
@@ -266,7 +268,7 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
       {/* ---------------- Accroche ---------------- */}
       <section id="haut" className="relative isolate overflow-hidden bg-v-nuit text-white">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--v-vert-clair)_0%,transparent_55%),radial-gradient(ellipse_at_bottom_left,var(--v-vert-fonce)_0%,transparent_60%)]" />
-        {fond ? <FondAccueil media={fond} /> : null}
+        {fonds.length ? <FondAccueil medias={fonds} /> : null}
         <Motif className="absolute inset-0 -z-10 opacity-[0.06]" />
         <div className="vitrine-halo absolute -right-32 top-24 -z-10 size-[30rem] rounded-full bg-v-or/20 blur-3xl" />
         <div className="vitrine-flotte absolute right-[8%] top-[22%] -z-10 hidden size-28 rounded-full border-[10px] border-v-or/40 md:block" />

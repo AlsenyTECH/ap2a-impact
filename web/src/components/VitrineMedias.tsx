@@ -3,18 +3,38 @@ import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apercuMedia, urlVitrine, type MediaVitrine } from '@/lib/vitrine'
 
-/** Fond du haut de page : courte vidéo muette en boucle, ou photo. */
-export function FondAccueil({ media }: { media: MediaVitrine }) {
+const DUREE_DIAPO = 6000
+
+/**
+ * Fond du haut de page : courte vidéo muette en boucle si le bureau en a publié une,
+ * sinon un diaporama des photos (fondu enchaîné et zoom lent). Seules la photo
+ * affichée, la précédente (qui s'efface) et la suivante sont chargées.
+ */
+export function FondAccueil({ medias }: { medias: MediaVitrine[] }) {
   const [reduit, setReduit] = useState(false)
+  const [i, setI] = useState(0)
   useEffect(() => { setReduit(window.matchMedia('(prefers-reduced-motion: reduce)').matches) }, [])
-  const affiche = urlVitrine(media.type === 'video' ? media.apercu : media.chemin)
+  const video = medias[0]?.type === 'video' ? medias[0] : null
+  const photos = medias.filter((m) => m.type === 'photo' && m.chemin)
+  const n = photos.length
+  useEffect(() => {
+    if (video || reduit || n < 2) return
+    const t = window.setInterval(() => { if (!document.hidden) setI((x) => (x + 1) % n) }, DUREE_DIAPO)
+    return () => window.clearInterval(t)
+  }, [video, reduit, n])
+  const proches = new Set([i, (i + 1) % n, (i - 1 + n) % n])
   return (
-    <div className="absolute inset-0 -z-20" aria-hidden>
-      {media.type === 'video' && !reduit ? (
-        <video className="size-full object-cover" src={urlVitrine(media.chemin)!} poster={affiche ?? undefined} autoPlay muted loop playsInline preload="metadata" />
-      ) : affiche ? (
-        <img className="size-full object-cover" src={affiche} alt="" />
-      ) : null}
+    <div className="absolute inset-0 -z-20 overflow-hidden" aria-hidden>
+      {video && !reduit ? (
+        <video className="size-full object-cover" src={urlVitrine(video.chemin)!} poster={urlVitrine(video.apercu) ?? undefined} autoPlay muted loop playsInline preload="metadata" />
+      ) : video ? (
+        <img className="size-full object-cover" src={urlVitrine(video.apercu) ?? ''} alt="" />
+      ) : (
+        photos.map((m, k) => proches.has(k) ? (
+          <img key={m.id} src={urlVitrine(m.chemin)!} alt="" decoding="async" fetchPriority={k === 0 ? 'high' : 'low'}
+            className={cn('absolute inset-0 size-full object-cover transition-opacity duration-[1600ms] ease-in-out', k === i ? 'vitrine-zoom opacity-100' : 'opacity-0')} />
+        ) : null)
+      )}
       <div className="absolute inset-0 bg-gradient-to-r from-v-nuit via-v-nuit/75 to-v-nuit/25" />
       <div className="absolute inset-0 bg-gradient-to-t from-v-nuit via-transparent to-v-nuit/60" />
     </div>
