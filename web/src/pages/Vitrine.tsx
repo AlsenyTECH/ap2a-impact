@@ -211,7 +211,8 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
   }
   const fond = du('accueil')[0]
   const film = du('video')[0]
-  const galerie = du('galerie')
+  // La galerie additionne : les photos du bureau d'abord, puis celles livrées avec le site.
+  const galerie = [...publies.filter((m) => m.emplacement === 'galerie'), ...MEDIAS_PAR_DEFAUT.filter((m) => m.emplacement === 'galerie')]
   const portrait = du('fondatrice').find((m) => m.type === 'photo')
 
   const liens: [string, string][] = [

@@ -15,7 +15,7 @@ export function FondAccueil({ media }: { media: MediaVitrine }) {
       ) : affiche ? (
         <img className="size-full object-cover" src={affiche} alt="" />
       ) : null}
-      <div className="absolute inset-0 bg-gradient-to-r from-v-nuit via-v-nuit/85 to-v-nuit/45" />
+      <div className="absolute inset-0 bg-gradient-to-r from-v-nuit via-v-nuit/75 to-v-nuit/25" />
       <div className="absolute inset-0 bg-gradient-to-t from-v-nuit via-transparent to-v-nuit/60" />
     </div>
   )

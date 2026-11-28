@@ -32,7 +32,24 @@ const BASE = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/storage/v1/object/publi
 export const urlVitrine = (chemin: string | null | undefined) => (chemin ? (chemin.startsWith('/') ? chemin : BASE + chemin) : null)
 
 /** Médias livrés avec le site, montrés tant que le bureau n'a rien publié au même emplacement. */
-export const MEDIAS_PAR_DEFAUT: MediaVitrine[] = []
+const defaut = (n: number, emplacement: EmplacementMedia, fichier: string, titre: string, legende = ''): MediaVitrine => ({
+  id: `defaut-${fichier}`, type: 'photo', emplacement, chemin: `/vitrine/${fichier}.webp`, apercu: null, youtube_id: null,
+  titre, legende, ordre: 1000 + n, publie: true, cree_le: '2026-11-28',
+})
+export const MEDIAS_PAR_DEFAUT: MediaVitrine[] = [
+  defaut(0, 'accueil', 'yeumbeul-nuit', 'Village planétaire de Yeumbeul'),
+  defaut(0, 'fondatrice', 'fondatrice-sourire', 'Fatou Kiné Diakhaté'),
+  defaut(1, 'galerie', 'kits-table', 'Remise des kits scolaires', 'Cartables et fournitures prêts à être remis aux élèves — 1er novembre 2026.'),
+  defaut(2, 'galerie', 'mass-terrain', 'Aux côtés des familles sinistrées', 'Opération contre les inondations : la fondatrice sur le terrain avec les habitants.'),
+  defaut(3, 'galerie', 'femmes-15aout', 'Autonomisation économique des femmes', 'Rencontre d\'accompagnement des femmes — 15 août 2026.'),
+  defaut(4, 'galerie', 'kits-assemblee', 'Rentrée scolaire avec les familles', 'Les parents, les aînés et les bénévoles réunis pour la remise des kits.'),
+  defaut(5, 'galerie', 'fondatrice-applaudit', 'Jeunes formés et équipés', 'Remise des titres de qualification et des kits d\'installation — 9 août 2026.'),
+  defaut(6, 'galerie', 'ouakam-femmes', 'Avec la Fédération des femmes de Ouakam', '12 septembre 2026.'),
+  defaut(7, 'galerie', 'mass-autorites', 'Avec les autorités locales', 'Opération d\'assainissement menée avec l\'administration.'),
+  defaut(8, 'galerie', 'jeunes-09aout', 'Les bénéficiaires au rendez-vous', 'Cérémonie du 9 août 2026, salon d\'honneur du stade Léopold Sédar Senghor.'),
+  defaut(9, 'galerie', 'accueil-ancien', 'À l\'écoute des anciens', 'Échanges avec les notables du quartier.'),
+  defaut(10, 'galerie', 'yeumbeul-nuit', 'Village planétaire de Yeumbeul', 'Une soirée avec les habitants — novembre 2026.'),
+]
 
 /** Image d'aperçu d'un média (photo, vignette de vidéo ou de YouTube). */
 export function apercuMedia(m: MediaVitrine) {
