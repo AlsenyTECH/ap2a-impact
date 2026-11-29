@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   Moon, Palette, Sun,
-  ArrowRight, ArrowUpRight, Award, BadgeCheck, Droplets, Eye, GraduationCap, HandHeart, HeartPulse, Instagram,
-  Landmark, Menu, Quote, ShieldCheck, Sparkles, Trophy, UsersRound, X,
+  ArrowRight, ArrowUpRight, BadgeCheck, Droplets, Eye, GraduationCap, HandHeart, HeartPulse, Instagram,
+  Landmark, MapPin, Menu, Play, ShieldCheck, Trophy, UsersRound, X,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -23,9 +23,10 @@ import bleuSante from '@/assets/illustrations/ap2a/sante.svg'
 import bleuJeunesse from '@/assets/illustrations/ap2a/jeunesse.svg'
 import bleuCadre from '@/assets/illustrations/ap2a/cadre-de-vie.svg'
 import bleuCitoyennete from '@/assets/illustrations/ap2a/citoyennete.svg'
-import { FondAccueil, Galerie, LecteurFilm } from '@/components/VitrineMedias'
+import { FondAccueil, LecteurFilm, MurImages, Visionneuse } from '@/components/VitrineMedias'
+import { REALISATIONS, mediasRealisation } from '@/lib/realisations'
 import { choisirMode, choisirTheme, useMode, useTheme } from '@/lib/theme'
-import { MEDIAS_PAR_DEFAUT, melanger, urlVitrine, useMediasVitrine, type EmplacementMedia } from '@/lib/vitrine'
+import { MEDIAS_PAR_DEFAUT, melanger, urlVitrine, useMediasVitrine, type EmplacementMedia, type MediaVitrine } from '@/lib/vitrine'
 
 /** Coordonnées publiques de l'association (à compléter par le bureau). */
 const INSTAGRAM = 'https://www.instagram.com/ap2a_sn/'
@@ -71,33 +72,6 @@ function Compteur({ valeur, suffixe = '', duree = 1800 }: { valeur: number; suff
     return () => { obs.disconnect(); cancelAnimationFrame(raf) }
   }, [valeur, duree])
   return <span ref={ref} className="tabular-nums">{n.toLocaleString('fr-FR')}{suffixe}</span>
-}
-
-/** Mots qui se succèdent dans le titre. */
-function MotsAlternes({ mots }: { mots: string[] }) {
-  const [i, setI] = useState(0)
-  useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % mots.length), 2600); return () => clearInterval(t) }, [mots.length])
-  return (
-    <span className="relative inline-block min-w-[6.5ch] text-v-or">
-      <span key={i} className="inline-block" style={{ animation: 'vitrine-mot 2.6s ease-in-out both' }}>{mots[i]}</span>
-    </span>
-  )
-}
-
-/** Motif géométrique discret, inspiré des tissus wax. */
-function Motif({ className, couleur = '#ffffff', cle = 'blanc' }: { className?: string; couleur?: string; cle?: string }) {
-  return (
-    <svg aria-hidden className={className} width="100%" height="100%">
-      <defs>
-        <pattern id={`motif-${cle}`} width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <circle cx="14" cy="14" r="3" style={{ fill: couleur }} />
-          <path d="M28 0 L56 28 L28 56 L0 28 Z" fill="none" style={{ stroke: couleur }} strokeWidth="1" />
-          <circle cx="42" cy="42" r="8" fill="none" style={{ stroke: couleur }} strokeWidth="1" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill={`url(#motif-${cle})`} />
-    </svg>
-  )
 }
 
 /* ------------------------------------------------------------------ */
@@ -216,11 +190,13 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
   // La galerie additionne les photos du bureau et celles livrées avec le site.
   const galerie = melanger([...publies.filter((m) => m.emplacement === 'galerie'), ...MEDIAS_PAR_DEFAUT.filter((m) => m.emplacement === 'galerie')], graine)
   const portrait = du('fondatrice').find((m) => m.type === 'photo')
+  const urlPortrait = urlVitrine(portrait?.chemin) ?? '/vitrine/fondatrice-sourire.webp'
+  const [filmOuvert, setFilmOuvert] = useState(false)
+  const [visio, setVisio] = useState<{ medias: MediaVitrine[]; i: number } | null>(null)
 
   const liens: [string, string][] = [
-    ['#mission', 'Mission'], ['#actions', 'Nos actions'], ['#film', 'En vidéo'],
-    ...(galerie.length ? [['#images', 'En images'] as [string, string]] : []),
-    ['#fondatrice', 'La fondatrice'], ['#rejoindre', 'Nous rejoindre'],
+    ['#ministre', 'La ministre'], ['#film', 'Le film'], ['#realisations', 'Réalisations'],
+    ['#images', 'Images'], ['#actions', 'Domaines'], ['#rejoindre', 'Nous rejoindre'],
   ]
   const espace = connecte ? '/' : '/connexion'
 
@@ -265,132 +241,170 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
         ) : null}
       </header>
 
-      {/* ---------------- Accroche ---------------- */}
-      <section id="haut" className="relative isolate overflow-hidden bg-v-nuit text-white">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--v-vert-clair)_0%,transparent_55%),radial-gradient(ellipse_at_bottom_left,var(--v-vert-fonce)_0%,transparent_60%)]" />
+      {/* ---------------- Haut de page : la vidéo du terrain ---------------- */}
+      <section id="haut" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-v-nuit text-white">
         {fonds.length ? <FondAccueil medias={fonds} /> : null}
-        <Motif className="absolute inset-0 -z-10 opacity-[0.06]" />
-        <div className="vitrine-halo absolute -right-32 top-24 -z-10 size-[30rem] rounded-full bg-v-or/20 blur-3xl" />
-        <div className="vitrine-flotte absolute right-[8%] top-[22%] -z-10 hidden size-28 rounded-full border-[10px] border-v-or/40 md:block" />
-        <div className="vitrine-flotte absolute bottom-[18%] right-[30%] -z-10 hidden size-12 rotate-45 rounded-lg bg-v-or/30 md:block" style={{ animationDelay: '-3s' }} />
-
-        <div className="mx-auto grid max-w-7xl gap-12 px-5 pb-14 pt-32 md:px-8 md:pb-16 md:pt-40 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-          <div>
+        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-5 pb-10 pt-32 md:px-8 md:pb-14">
+          <div className="max-w-4xl">
             <Apparait>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur">
-                <Sparkles className="size-3.5 text-v-or" /> Association de développement communautaire · Dakar, Sénégal
-              </span>
+              <a href="#ministre" className="inline-flex items-center gap-3 rounded-full bg-black/35 py-1.5 pl-1.5 pr-4 text-sm text-white backdrop-blur transition hover:bg-black/50">
+                <img src={urlPortrait} alt="" className="size-9 rounded-full object-cover object-top" />
+                <span><b className="font-semibold">Fatou Kiné Diakhaté</b><span className="text-white/75">, fondatrice de l'AP2A</span></span>
+              </a>
             </Apparait>
             <Apparait delai={120}>
-              <h1 className="mt-6 font-heading text-white text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
-                Ensemble, faire des Parcelles une cité où il fait <span className="text-v-or">bon vivre</span>.
+              <h1 className="mt-6 text-balance font-heading text-[clamp(2.7rem,7.2vw,6.6rem)] font-bold leading-[0.94] tracking-[-0.02em] text-white">
+                Au service des Parcelles Assainies, sur le terrain.
               </h1>
             </Apparait>
             <Apparait delai={240}>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/80">
-                L'AP2A — Association Parcelles Assainies en Action — agit pour <b className="text-white">former, soigner et rendre autonomes</b> les jeunes,
-                les femmes et les familles de la commune, avec des résultats mesurés et suivis dans la durée.
+              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/85 md:text-xl">
+                Kits scolaires dans les vingt unités, jeunes formés et équipés, femmes certifiées, familles soutenues face aux inondations :
+                l'AP2A agit avec les habitants, et rend compte de chaque action.
               </p>
             </Apparait>
-            <Apparait delai={360}>
-              <p className="mt-6 font-heading text-2xl font-semibold sm:text-3xl">
-                Nous agissons pour <MotsAlternes mots={['former.', 'soigner.', 'équiper.', 'financer.', 'assainir.', 'rassembler.']} />
-              </p>
-            </Apparait>
-            <Apparait delai={480} className="mt-9 flex flex-wrap gap-3">
-              <a href="#rejoindre" className="inline-flex items-center gap-2 rounded-full bg-v-or px-6 py-3.5 font-semibold text-v-nuit shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:bg-v-or-clair">
-                Nous soutenir <HandHeart className="size-5" />
-              </a>
-              <a href="#actions" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3.5 font-semibold text-white transition hover:bg-white/10">
-                Découvrir nos actions <ArrowRight className="size-5" />
+            <Apparait delai={360} className="mt-8 flex flex-wrap gap-3">
+              <button onClick={() => setFilmOuvert(true)} className="inline-flex items-center gap-2.5 rounded-full bg-v-or py-3 pl-3 pr-6 font-semibold text-v-nuit shadow-lg shadow-black/30 transition hover:bg-v-or-clair focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                <span className="flex size-9 items-center justify-center rounded-full bg-v-nuit text-v-or"><Play className="ml-0.5 size-4 fill-current" /></span>
+                Regarder le film (1 min)
+              </button>
+              <a href="#realisations" className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/20 px-6 py-3 font-semibold text-white backdrop-blur transition hover:bg-white/10">
+                Voir les réalisations
               </a>
             </Apparait>
           </div>
-
-          {/* Illustration et compteurs flottants */}
-          <Apparait delai={300} className="relative mx-auto w-full max-w-xl">
-            <div className="relative">
-              <div className="absolute inset-[6%] rounded-full border-[14px] border-v-or/15" />
-              <img src={illus(illusHero)} alt="Des habitants des Parcelles Assainies, jeunes, femmes et aînés, avancent ensemble" className="relative w-full drop-shadow-2xl" />
-              <div className="vitrine-flotte absolute -left-2 top-[8%] rounded-2xl border border-white/15 bg-v-nuit/80 px-4 py-3 shadow-2xl backdrop-blur-md sm:-left-6">
-                <div className="font-heading text-3xl font-bold text-white"><Compteur valeur={50} /></div>
-                <div className="text-xs font-semibold text-v-or">jeunes formés et équipés</div>
+        </div>
+        <div className="border-t border-white/15 bg-v-nuit/75 backdrop-blur-md">
+          <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 px-5 md:grid-cols-4 md:px-8">
+            {REPERES.map((r) => (
+              <div key={r.libelle} className="py-5 md:py-6">
+                <dd className="font-heading text-3xl font-bold text-white md:text-4xl"><Compteur valeur={r.valeur} suffixe={r.suffixe} /></dd>
+                <dt className="mt-0.5 text-sm text-white/70">{r.libelle}, {r.detail}</dt>
               </div>
-              <div className="vitrine-flotte absolute -right-1 bottom-[14%] rounded-2xl border border-white/15 bg-v-nuit/80 px-4 py-3 shadow-2xl backdrop-blur-md sm:-right-4" style={{ animationDelay: '-4.5s' }}>
-                <div className="font-heading text-3xl font-bold text-v-or"><Compteur valeur={85} /></div>
-                <div className="text-xs font-semibold text-white">opérés de la cataracte</div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* ---------------- La ministre ---------------- */}
+      <section id="ministre" className="scroll-mt-16 overflow-hidden bg-v-papier py-20 md:py-28">
+        <div className="mx-auto grid max-w-7xl gap-14 px-5 md:px-8 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-20">
+          <Apparait className="relative mx-auto w-full max-w-md lg:sticky lg:top-24">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-v-nuit shadow-2xl">
+              <img src={urlPortrait} alt="Fatou Kiné Diakhaté" className="size-full object-cover object-top" />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-6 pt-20 text-white">
+                <div className="flex items-center gap-2 text-sm"><Landmark className="size-4 shrink-0 text-v-or" /> Nommée le 12 mai 2024, une première au Sénégal</div>
               </div>
             </div>
+            <img src="/vitrine/ministre-micro.webp" alt="Fatou Kiné Diakhaté s'adresse aux familles" loading="lazy"
+              className="absolute -bottom-10 -right-4 hidden aspect-[3/4] w-40 rounded-2xl object-cover shadow-2xl ring-8 ring-v-papier sm:block md:-right-12 md:w-48" />
           </Apparait>
-        </div>
-
-        {/* Chiffres clés */}
-        <div className="mx-auto max-w-7xl px-5 pb-12 md:px-8">
-          <Apparait>
-            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 md:grid-cols-4">
-              {REPERES.map((r) => (
-                <div key={r.libelle} className="bg-v-nuit/90 p-5 backdrop-blur md:p-6">
-                  <div className="font-heading text-4xl font-bold text-white md:text-5xl"><Compteur valeur={r.valeur} suffixe={r.suffixe} /></div>
-                  <div className="mt-1 text-sm font-semibold text-v-or">{r.libelle}</div>
-                  <div className="mt-0.5 text-xs leading-snug text-white/60">{r.detail}</div>
-                </div>
+          <div>
+            <Apparait>
+              <h2 className="font-heading text-[clamp(2.6rem,5.5vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.02em]">Fatou Kiné Diakhaté</h2>
+              <p className="mt-4 text-xl text-v-texte">Directrice de Cabinet adjointe du Président de la République, première femme à ce poste, et fondatrice de l'AP2A.</p>
+            </Apparait>
+            <Apparait delai={100}>
+              <blockquote className="mt-10 border-l-4 border-v-vert pl-6 font-heading text-2xl font-semibold leading-snug md:text-3xl">
+                « Refaire des Parcelles cette cité assainie où il fait bon vivre. »
+              </blockquote>
+              <p className="mt-6 text-lg leading-relaxed text-v-texte">
+                Économiste et financière, passée par de grandes banques françaises puis par l'Agence française de développement,
+                elle met son expérience du financement de projets au service de sa commune. On la retrouve auprès des familles sinistrées
+                lors des inondations, des femmes qui reçoivent leur certification, des élèves à la rentrée.
+              </p>
+            </Apparait>
+            <ol className="mt-10 space-y-6 border-l-2 border-v-vert/25 pl-7">
+              {PARCOURS.map((p) => (
+                <li key={p.titre} className="relative">
+                  <span className="absolute -left-[35px] top-1.5 size-3 rounded-full bg-v-vert ring-4 ring-v-papier" />
+                  <div className="text-sm font-semibold text-v-vert">{p.quand}</div>
+                  <div className="font-heading text-lg font-semibold">{p.titre}</div>
+                  <p className="mt-0.5 leading-relaxed text-muted-foreground">{p.texte}</p>
+                </li>
               ))}
-            </div>
-            <p className="mt-3 text-[11px] text-white/45">Chiffres rapportés par la presse sénégalaise (APS, Dakaractu, PressAfrik), 2026.</p>
-          </Apparait>
-        </div>
-
-        {/* Bandeau défilant */}
-        <div className="border-y border-white/10 bg-v-nuit-2 py-4">
-          <div className="flex overflow-hidden">
-            <div className="vitrine-defile flex shrink-0 gap-10 whitespace-nowrap pr-10 font-heading text-lg font-semibold text-white/70">
-              {[...Array(2)].flatMap((_, k) => ['Formation professionnelle', 'Autonomie des femmes', 'Santé de proximité', 'Jeunesse et sport', 'Lutte contre les inondations', 'Citoyenneté', 'Suivi des bénéficiaires'].map((t) => (
-                <span key={`${k}-${t}`} className="inline-flex items-center gap-10">{t}<span className="size-2 rounded-full bg-v-or" /></span>
-              )))}
-            </div>
+            </ol>
           </div>
         </div>
       </section>
 
-      {/* ---------------- Mission ---------------- */}
-      <section id="mission" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-20 md:px-8 md:py-28">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-          <Apparait>
-            <span className="text-sm font-bold uppercase tracking-[0.18em] text-v-vert">Notre mission</span>
-            <h2 className="mt-3 font-heading text-4xl font-bold leading-tight tracking-tight md:text-5xl">Donner à chacun les moyens de se prendre en main.</h2>
-            <p className="mt-5 text-lg leading-relaxed text-v-texte">
-              Aux Parcelles Assainies, l'AP2A mise sur la <b>formation professionnelle</b> et l'<b>autonomisation des jeunes, des femmes et des personnes
-              vivant avec un handicap</b>, tout en améliorant le <b>cadre de vie</b> des familles. Son plan d'action couvre quatre piliers et s'étend
-              désormais à d'autres communes.
-            </p>
+      {/* ---------------- Le film ---------------- */}
+      <section id="film" className="scroll-mt-16 bg-v-nuit py-20 text-white md:py-24">
+        <div className="mx-auto max-w-6xl px-5 md:px-8">
+          <Apparait className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="max-w-2xl font-heading text-4xl font-bold leading-tight tracking-tight text-white md:text-5xl">{film?.titre || 'Une année d\'actions, en une minute'}</h2>
+            <p className="max-w-sm text-white/70">{film?.legende || 'Kits scolaires, Yeumbeul, femmes, jeunes, inondations : le terrain, sans commentaire.'}</p>
           </Apparait>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              [HeartPulse, 'Santé', 'Dépistages, soins et prise en charge, au plus près des habitants.'],
-              [GraduationCap, 'Éducation', 'Accompagner les élèves et les établissements du quartier.'],
-              [Award, 'Formation', 'Des métiers concrets, des titres de qualification reconnus.'],
-              [HandHeart, 'Autonomisation', 'Financements et kits pour lancer une activité génératrice de revenus.'],
-            ].map(([Icone, t, d], i) => {
-              const I = Icone as typeof HeartPulse
+          <Apparait delai={100}>
+            <LecteurFilm media={film} defaut={{ src: '/ap2a-promo.mp4', affiche: '/ap2a-promo-apercu.webp', titre: 'L\'AP2A en 30 secondes' }} />
+          </Apparait>
+        </div>
+      </section>
+
+      {/* ---------------- Réalisations ---------------- */}
+      <section id="realisations" className="scroll-mt-16 bg-v-papier-2 py-20 md:py-28">
+        <div className="mx-auto max-w-7xl px-5 md:px-8">
+          <Apparait className="max-w-3xl">
+            <h2 className="font-heading text-[clamp(2.4rem,5vw,4rem)] font-bold leading-[1] tracking-[-0.02em]">Ce qui a été fait.</h2>
+            <p className="mt-5 text-lg leading-relaxed text-v-texte">Les dernières actions de l'AP2A et de sa fondatrice, de la plus récente à la plus ancienne. Touchez une photo pour la voir en grand.</p>
+          </Apparait>
+          <div className="mt-14 space-y-16 md:space-y-24">
+            {REALISATIONS.map((r) => {
+              const medias = mediasRealisation(r)
+              const vues = medias.slice(0, medias.length > 2 ? 5 : medias.length)
+              const reste = medias.length - vues.length
               return (
-                <Apparait key={t as string} delai={i * 100}>
-                  <div className="group h-full rounded-3xl border border-border bg-card p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-v-vert/30 hover:shadow-xl">
-                    <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-v-papier-3 text-v-vert transition group-hover:bg-v-vert group-hover:text-white"><I className="size-6" /></span>
-                    <h3 className="mt-4 font-heading text-xl font-bold">{t as string}</h3>
-                    <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{d as string}</p>
+                <article key={r.id} className="grid gap-6 lg:grid-cols-[15rem_1fr] lg:gap-12">
+                  <header className="lg:sticky lg:top-24 lg:self-start">
+                    <div className="font-heading text-2xl font-bold text-v-vert">{r.quand}</div>
+                    <div className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4" /> {r.lieu}</div>
+                    {r.chiffre ? (
+                      <div className="mt-5 hidden lg:block">
+                        <div className="font-heading text-4xl font-bold">{r.chiffre.valeur}</div>
+                        <div className="text-sm text-muted-foreground">{r.chiffre.libelle}</div>
+                      </div>
+                    ) : null}
+                  </header>
+                  <div>
+                    <div className={cn('grid gap-2 sm:gap-3', vues.length > 2 ? 'h-[22rem] grid-cols-4 grid-rows-2 sm:h-[30rem]' : vues.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
+                      {vues.map((m, i) => (
+                        <button key={m.id} onClick={() => setVisio({ medias, i })}
+                          className={cn('group relative overflow-hidden rounded-2xl bg-v-nuit-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-vert',
+                            vues.length > 2 ? (i === 0 ? 'col-span-4 row-span-1 sm:col-span-2 sm:row-span-2' : 'col-span-1 row-span-1 max-sm:[&:nth-child(n+6)]:hidden') : 'aspect-[4/3]')}>
+                          <img src={urlVitrine(m.chemin)!} alt={m.legende} loading="lazy" decoding="async" className="size-full object-cover transition duration-700 group-hover:scale-105" />
+                          {reste > 0 && i === vues.length - 1 ? (
+                            <span className="absolute inset-0 flex items-center justify-center bg-v-nuit/65 font-heading text-xl font-bold text-white backdrop-blur-[2px] sm:text-2xl">+{reste} photos</span>
+                          ) : null}
+                        </button>
+                      ))}
+                    </div>
+                    <h3 className="mt-6 font-heading text-3xl font-bold tracking-tight md:text-4xl">{r.titre}</h3>
+                    <p className="mt-3 max-w-3xl text-lg leading-relaxed text-v-texte">{r.texte}</p>
+                    {r.chiffre ? <p className="mt-4 font-semibold text-v-vert lg:hidden">{r.chiffre.valeur} {r.chiffre.libelle}</p> : null}
                   </div>
-                </Apparait>
+                </article>
               )
             })}
           </div>
         </div>
       </section>
 
+      {/* ---------------- Toutes les images ---------------- */}
+      <section id="images" className="scroll-mt-16 overflow-hidden bg-v-nuit py-20 text-white md:py-24">
+        <div className="mx-auto mb-10 flex max-w-7xl flex-wrap items-end justify-between gap-4 px-5 md:px-8">
+          <h2 className="font-heading text-4xl font-bold leading-tight tracking-tight text-white md:text-5xl">{galerie.length} images du terrain</h2>
+          <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">
+            <Instagram className="size-4" /> Suivre @ap2a_sn
+          </a>
+        </div>
+        <MurImages medias={galerie} />
+      </section>
+
       {/* ---------------- Actions ---------------- */}
       <section id="actions" className="scroll-mt-20 bg-v-papier-2 py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <Apparait className="max-w-2xl">
-            <span className="text-sm font-bold uppercase tracking-[0.18em] text-v-vert">Nos actions</span>
+            <span className="text-base font-semibold text-v-vert">Nos actions</span>
             <h2 className="mt-3 font-heading text-4xl font-bold leading-tight tracking-tight md:text-5xl">Sur le terrain, des résultats concrets.</h2>
             <p className="mt-4 text-lg text-v-texte">Six domaines d'intervention, une même exigence : que chaque action change durablement une vie.</p>
           </Apparait>
@@ -417,115 +431,10 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
         </div>
       </section>
 
-      {/* ---------------- Film ---------------- */}
-      <section id="film" className="relative isolate scroll-mt-20 overflow-hidden py-20 md:py-28">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 md:px-8 lg:grid-cols-[1fr_1.1fr]">
-          <Apparait>
-            <span className="text-sm font-bold uppercase tracking-[0.18em] text-v-vert">En vidéo</span>
-            <h2 className="mt-3 font-heading text-4xl font-bold leading-tight tracking-tight md:text-5xl">{film?.titre || 'L\'AP2A en action'}</h2>
-            <p className="mt-4 text-lg leading-relaxed text-v-texte">
-              {film?.legende || 'Formations certifiantes, groupements de femmes, campagnes de santé, lutte contre les inondations : découvrez en images ce que l\'association accomplit avec les habitants des Parcelles Assainies.'}
-            </p>
-            <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 font-semibold text-v-vert hover:gap-3">
-              <Instagram className="size-5" /> Plus de vidéos sur @ap2a_sn <ArrowUpRight className="size-4" />
-            </a>
-          </Apparait>
-          <Apparait delai={150}>
-            <LecteurFilm media={film} defaut={{ src: '/ap2a-promo.mp4', affiche: '/ap2a-promo-apercu.webp', titre: 'L\'AP2A en 30 secondes' }} />
-          </Apparait>
-        </div>
-      </section>
-
-      {/* ---------------- Galerie ---------------- */}
-      {galerie.length ? (
-        <section id="images" className="scroll-mt-20 bg-v-papier-2 py-20 md:py-28">
-          <div className="mx-auto max-w-7xl px-5 md:px-8">
-            <Apparait className="mb-10 flex flex-wrap items-end justify-between gap-4">
-              <div className="max-w-2xl">
-                <span className="text-sm font-bold uppercase tracking-[0.18em] text-v-vert">En images</span>
-                <h2 className="mt-3 font-heading text-4xl font-bold leading-tight tracking-tight md:text-5xl">Sur le terrain, avec les habitants.</h2>
-              </div>
-              <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-v-vert/30 px-4 py-2 text-sm font-semibold text-v-vert hover:bg-card">
-                <Instagram className="size-4" /> Toutes nos photos
-              </a>
-            </Apparait>
-            <Galerie medias={galerie} />
-          </div>
-        </section>
-      ) : null}
-
-      {/* ---------------- Fondatrice ---------------- */}
-      <section id="fondatrice" className="relative isolate scroll-mt-20 overflow-hidden bg-v-nuit py-20 text-white md:py-28">
-        <Motif className="absolute inset-0 -z-10 opacity-[0.05]" couleur="var(--v-or)" cle="or" />
-        <div className="mx-auto grid max-w-7xl gap-14 px-5 md:px-8 lg:grid-cols-[0.9fr_1.1fr]">
-          <Apparait className="lg:sticky lg:top-24 lg:self-start">
-            <span className="text-sm font-bold uppercase tracking-[0.18em] text-v-or">La fondatrice</span>
-            <h2 className="mt-3 font-heading text-4xl font-bold leading-tight tracking-tight text-white md:text-5xl">Fatou Kiné Diakhaté</h2>
-            <p className="mt-2 text-lg text-white/75">Première femme Directrice de Cabinet adjointe du Président de la République du Sénégal</p>
-
-            {/* Portrait typographique */}
-            <div className="relative mt-10 aspect-[4/5] max-w-sm overflow-hidden rounded-[2rem] bg-gradient-to-br from-v-vert-clair via-v-vert-profond to-v-nuit-2 shadow-2xl ring-1 ring-white/10">
-              {portrait ? (
-                <>
-                  <img src={urlVitrine(portrait.chemin)!} alt="Fatou Kiné Diakhaté, fondatrice de l'AP2A" className="absolute inset-0 size-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-v-nuit via-transparent to-transparent" />
-                </>
-              ) : (
-              <>
-              <Motif className="absolute inset-0 opacity-10" couleur="var(--v-or)" cle="or" />
-              <div className="vitrine-halo absolute left-1/2 top-1/3 size-56 -translate-x-1/2 rounded-full bg-v-or/25 blur-2xl" />
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <div className="flex size-40 items-center justify-center rounded-full border-4 border-v-or bg-v-nuit/60 font-heading text-6xl font-bold tracking-tight text-v-or shadow-xl">FKD</div>
-                <div className="mt-6 text-center">
-                  <div className="font-heading text-xl font-semibold">Fatou Kiné Diakhaté</div>
-                  <div className="text-sm text-white/70">Fondatrice de l'AP2A</div>
-                </div>
-              </div>
-              </>
-              )}
-              <div className="absolute bottom-5 left-5 right-5 flex items-center gap-2 rounded-2xl bg-black/30 px-4 py-3 text-xs backdrop-blur">
-                <Landmark className="size-4 shrink-0 text-v-or" /> Nommée le 12 mai 2024 — une première dans l'histoire du Sénégal
-              </div>
-            </div>
-          </Apparait>
-
-          <div>
-            <Apparait>
-              <figure className="relative rounded-[2rem] bg-white/[0.06] p-8 ring-1 ring-white/10 md:p-10">
-                <Quote className="absolute -top-5 left-8 size-10 rounded-xl bg-v-or p-2 text-v-nuit" />
-                <blockquote className="font-heading text-2xl font-semibold leading-snug md:text-3xl">
-                  « Refaire des Parcelles cette cité assainie où il fait bon vivre. »
-                </blockquote>
-                <figcaption className="mt-4 text-sm text-white/65">L'ambition portée par Fatou Kiné Diakhaté pour la commune (PressAfrik, 2026).</figcaption>
-              </figure>
-            </Apparait>
-            <Apparait delai={100}>
-              <p className="mt-8 text-lg leading-relaxed text-white/80">
-                Économiste et financière de formation, passée par de grandes banques françaises puis par l'Agence française de développement,
-                Fatou Kiné Diakhaté met son expertise du financement de projets au service de sa commune. Femme de terrain, elle est aux côtés
-                des familles sinistrées lors des inondations, des femmes qui reçoivent leur certification, des jeunes qui démarrent leur métier.
-              </p>
-            </Apparait>
-            <ol className="relative mt-10 space-y-7 border-l-2 border-white/15 pl-8">
-              {PARCOURS.map((p, i) => (
-                <Apparait key={p.titre} delai={i * 90}>
-                  <li className="relative">
-                    <span className="absolute -left-[41px] top-1 flex size-5 items-center justify-center rounded-full bg-v-or ring-4 ring-v-nuit"><span className="size-1.5 rounded-full bg-v-nuit" /></span>
-                    <div className="text-xs font-bold uppercase tracking-wider text-v-or">{p.quand}</div>
-                    <div className="mt-0.5 font-heading text-xl font-semibold">{p.titre}</div>
-                    <p className="mt-1 leading-relaxed text-white/70">{p.texte}</p>
-                  </li>
-                </Apparait>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
-
       {/* ---------------- Méthode ---------------- */}
       <section id="methode" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-20 md:px-8 md:py-28">
         <Apparait className="mx-auto max-w-2xl text-center">
-          <span className="text-sm font-bold uppercase tracking-[0.18em] text-v-vert">Notre méthode</span>
+          <span className="text-base font-semibold text-v-vert">Notre méthode</span>
           <h2 className="mt-3 font-heading text-4xl font-bold leading-tight tracking-tight md:text-5xl">Transparence et suivi, à chaque étape.</h2>
           <p className="mt-4 text-lg text-v-texte">
             Chaque action, chaque bénéficiaire et chaque franc remis sont enregistrés dans notre application de suivi.
@@ -572,7 +481,7 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
       <section id="rejoindre" className="scroll-mt-20 bg-v-papier-2 py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <Apparait className="max-w-2xl">
-            <span className="text-sm font-bold uppercase tracking-[0.18em] text-v-vert">Agir avec nous</span>
+            <span className="text-base font-semibold text-v-vert">Agir avec nous</span>
             <h2 className="mt-3 font-heading text-4xl font-bold leading-tight tracking-tight md:text-5xl">Chacun peut faire avancer les Parcelles.</h2>
           </Apparait>
           <div className="mt-12 grid gap-5 md:grid-cols-3">
@@ -638,6 +547,8 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
           © {new Date().getFullYear()} AP2A — Association Parcelles Assainies en Action. Les données personnelles des bénéficiaires ne sont jamais publiées.
         </div>
       </footer>
+      {filmOuvert && film ? <Visionneuse medias={[film]} index={0} changer={() => setFilmOuvert(false)} /> : null}
+      {visio ? <Visionneuse medias={visio.medias} index={visio.i} changer={(i) => setVisio(i === null ? null : { ...visio, i })} /> : null}
     </div>
   )
 }

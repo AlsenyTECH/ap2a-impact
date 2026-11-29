@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabase'
+import { REALISATIONS, mediasRealisation } from './realisations'
 
 /**
  * Médias de la page publique : photos et vidéos déposées par le bureau
@@ -37,20 +38,13 @@ const defaut = (n: number, emplacement: EmplacementMedia, fichier: string, titre
   titre, legende, ordre: 1000 + n, publie: true, cree_le: '2026-11-28',
 })
 export const MEDIAS_PAR_DEFAUT: MediaVitrine[] = [
-  // Diaporama du haut de page (photos en largeur).
-  ...['yeumbeul-nuit', 'kits-assemblee', 'femmes-15aout', 'jeunes-09aout', 'ouakam-femmes', 'kits-table', 'accueil-ancien']
-    .map((f, n) => defaut(n, 'accueil', f, '')),
+  // Fond du haut de page : la boucle muette montée à partir des reportages de l'association.
+  { ...defaut(0, 'accueil', 'boucle', ''), id: 'defaut-accueil-boucle', type: 'video', chemin: '/video/ap2a-boucle.mp4', apercu: '/video/ap2a-boucle-apercu.webp' },
+  // Le film des réalisations (une minute).
+  { ...defaut(0, 'video', 'film', 'Une année d\'actions, en une minute'), id: 'defaut-video-film', type: 'video', chemin: '/video/ap2a-realisations.mp4', apercu: '/video/ap2a-realisations-apercu.webp' },
   defaut(0, 'fondatrice', 'fondatrice-sourire', 'Fatou Kiné Diakhaté'),
-  defaut(1, 'galerie', 'kits-table', 'Remise des kits scolaires', 'Cartables et fournitures prêts à être remis aux élèves — 1er novembre 2026.'),
-  defaut(2, 'galerie', 'mass-terrain', 'Aux côtés des familles sinistrées', 'Opération contre les inondations : la fondatrice sur le terrain avec les habitants.'),
-  defaut(3, 'galerie', 'femmes-15aout', 'Autonomisation économique des femmes', 'Rencontre d\'accompagnement des femmes — 15 août 2026.'),
-  defaut(4, 'galerie', 'kits-assemblee', 'Rentrée scolaire avec les familles', 'Les parents, les aînés et les bénévoles réunis pour la remise des kits.'),
-  defaut(5, 'galerie', 'fondatrice-applaudit', 'Jeunes formés et équipés', 'Remise des titres de qualification et des kits d\'installation — 9 août 2026.'),
-  defaut(6, 'galerie', 'ouakam-femmes', 'Avec la Fédération des femmes de Ouakam', '12 septembre 2026.'),
-  defaut(7, 'galerie', 'mass-autorites', 'Avec les autorités locales', 'Opération d\'assainissement menée avec l\'administration.'),
-  defaut(8, 'galerie', 'jeunes-09aout', 'Les bénéficiaires au rendez-vous', 'Cérémonie du 9 août 2026, salon d\'honneur du stade Léopold Sédar Senghor.'),
-  defaut(9, 'galerie', 'accueil-ancien', 'À l\'écoute des anciens', 'Échanges avec les notables du quartier.'),
-  defaut(10, 'galerie', 'yeumbeul-nuit', 'Village planétaire de Yeumbeul', 'Une soirée avec les habitants — novembre 2026.'),
+  // La galerie reprend toutes les photos des réalisations.
+  ...REALISATIONS.flatMap(mediasRealisation),
 ]
 
 /** Mélange stable pour une visite : même ordre tant que la graine ne change pas. */

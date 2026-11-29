@@ -135,7 +135,7 @@ export function Galerie({ medias }: { medias: MediaVitrine[] }) {
   )
 }
 
-function Visionneuse({ medias, index, changer }: { medias: MediaVitrine[]; index: number; changer: (i: number | null) => void }) {
+export function Visionneuse({ medias, index, changer }: { medias: MediaVitrine[]; index: number; changer: (i: number | null) => void }) {
   const m = medias[index]
   const aller = useCallback((d: number) => changer((index + d + medias.length) % medias.length), [index, medias.length, changer])
   useEffect(() => {
@@ -186,5 +186,35 @@ function Visionneuse({ medias, index, changer }: { medias: MediaVitrine[]; index
         </div>
       ) : <div className="h-6" />}
     </div>
+  )
+}
+
+/**
+ * Mur d'images : deux rangées qui défilent lentement en sens opposés
+ * (pause au survol) ; un clic ouvre la photo en grand.
+ */
+export function MurImages({ medias }: { medias: MediaVitrine[] }) {
+  const [ouvert, setOuvert] = useState<number | null>(null)
+  const moitie = Math.ceil(medias.length / 2)
+  const rangees = [medias.slice(0, moitie).map((m, i) => [m, i] as const), medias.slice(moitie).map((m, i) => [m, moitie + i] as const)]
+  return (
+    <>
+      <div className="space-y-3 sm:space-y-4">
+        {rangees.map((r, k) => (
+          <div key={k} className="group flex overflow-hidden motion-reduce:overflow-x-auto">
+            <div className={cn('vitrine-defile flex shrink-0 gap-3 pr-3 group-hover:[animation-play-state:paused] sm:gap-4 sm:pr-4', k === 1 && '[animation-direction:reverse]')}
+              style={{ animationDuration: `${Math.max(40, r.length * 7)}s` }}>
+              {[0, 1].flatMap((copie) => r.map(([m, i]) => (
+                <button key={`${copie}-${m.id}`} onClick={() => setOuvert(i)} tabIndex={copie ? -1 : 0} aria-hidden={copie ? true : undefined}
+                  className="relative h-44 shrink-0 overflow-hidden rounded-xl bg-v-nuit-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-or sm:h-60 lg:h-72">
+                  <img src={apercuMedia(m) ?? ''} alt={copie ? '' : (m.legende || m.titre || 'Action de l\'AP2A')} loading="lazy" decoding="async" className="h-full w-auto object-cover transition duration-500 hover:scale-105" />
+                </button>
+              )))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {ouvert !== null ? <Visionneuse medias={medias} index={ouvert} changer={setOuvert} /> : null}
+    </>
   )
 }
