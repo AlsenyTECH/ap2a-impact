@@ -19,16 +19,39 @@ export interface Realisation {
 
 export const REALISATIONS: Realisation[] = [
   {
+    id: 'sargal-2026',
+    quand: '29 novembre 2026',
+    lieu: 'Terrain de l\'unité 25',
+    titre: 'Sargal : les Parcelles rendent hommage à leur lionne',
+    texte: 'Une journée d\'hommage organisée par les habitants, avec M. Moustapha Cissé, directeur général de SEN-CSU : inscription à la couverture maladie universelle le matin, puis conférence sur les maladies cardiovasculaires, remise des cartes SEN-CSU et des attestations de formation.',
+    photos: [
+      { f: 'affiche-sargal', legende: 'L\'affiche et le programme de la journée' },
+    ],
+  },
+  {
+    id: 'sos-villages-2026',
+    quand: 'Novembre 2026',
+    lieu: 'SOS Villages d\'Enfants',
+    titre: 'Aux côtés de SOS Villages d\'Enfants',
+    texte: 'Visite au village d\'enfants SOS, qui fête ses 50 ans : rencontre avec les enfants et l\'équipe, et découverte du tableau réalisé avec leur participation.',
+    photos: [
+      { f: 'sos-enfants', legende: 'Avec les enfants, devant le tableau réalisé ensemble' },
+      { f: 'sos-visite', legende: 'Visite du village d\'enfants' },
+      { f: 'sos-portrait', legende: 'Fatou Kiné Diakhaté au village d\'enfants SOS' },
+    ],
+  },
+  {
     id: 'finale-zonale-2026',
-    quand: '21 novembre 2026',
-    lieu: 'Stade des Parcelles Assainies',
-    titre: 'Finale zonale des navétanes',
-    texte: 'Aux côtés des associations sportives et culturelles pour la finale zonale : tribunes pleines, hommage rendu par l\'ONCAV et un message porté sur le terrain, « Le fair-play, notre plus belle victoire ».',
+    quand: '20 novembre 2026',
+    lieu: 'Stade de Yoff',
+    titre: 'Marraine de la finale de la zone 8B',
+    texte: 'Marraine de la finale de la zone 8B des Parcelles Assainies, en cadets et en seniors : tribunes pleines, hommage rendu par l\'ONCAV et un message porté sur le terrain, « Le fair-play, notre plus belle victoire ».',
     photos: [
       { f: 'finale-fair-play', legende: '« Le fair-play, notre plus belle victoire »' },
       { f: 'finale-hommage', legende: 'Un hommage remis lors de la finale' },
       { f: 'finale-officiels', legende: 'Avec les officiels sur la pelouse' },
       { f: 'finale-tribune', legende: 'En tribune pour la finale' },
+      { f: 'affiche-finale', legende: 'L\'affiche de la finale, avec sa marraine' },
     ],
   },
   {
@@ -37,9 +60,12 @@ export const REALISATIONS: Realisation[] = [
     lieu: 'Parcelles Assainies et siège de l\'ADL',
     titre: 'Ambassadrice des régies de quartier du Sénégal',
     texte: 'Après une visite de terrain aux Parcelles Assainies, le titre d\'Ambassadrice des régies de quartier du Sénégal lui est remis au siège de l\'ADL. Les régies de quartier misent sur l\'environnement, l\'économie locale, les services de proximité et l\'insertion économique.',
-    photos: [],
+    photos: [
+      { f: 'affiche-regies', legende: 'L\'affiche de la journée' },
+    ],
     videos: [
       { f: 'regies-tfm', legende: 'Au journal de 20 h de la TFM' },
+      { f: 'regies-adl', legende: 'L\'accueil au siège de l\'ADL', vertical: true },
       { f: 'regies-signature', legende: 'La cérémonie officielle au siège de l\'ADL', vertical: true },
       { f: 'regies-terrain', legende: 'La visite de terrain aux Parcelles Assainies', vertical: true },
     ],

@@ -365,7 +365,7 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
                       {vues.map((m, i) => (
                         <button key={m.id} onClick={() => setVisio({ medias, i })}
                           className={cn('group relative overflow-hidden rounded-2xl bg-v-nuit-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-vert',
-                            vues.length > 3 ? (i === 0 ? 'col-span-4 row-span-1 sm:col-span-2 sm:row-span-2' : 'col-span-1 row-span-1') : vues.length === 3 ? 'aspect-[3/4]' : 'aspect-[4/3]')}>
+                            vues.length > 3 ? (i === 0 ? 'col-span-4 row-span-1 sm:col-span-2 sm:row-span-2' : 'col-span-1 row-span-1') : vues.length === 3 ? 'aspect-[3/4]' : vues.length === 1 ? 'aspect-[5/7] w-full max-w-sm' : 'aspect-[4/3]')}>
                           <img src={apercuMedia(m) ?? ''} alt={m.legende} loading="lazy" decoding="async" className="size-full object-cover transition duration-700 group-hover:scale-105" />
                           {m.type === 'video' ? <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Play className="size-3.5 fill-current" /> Vidéo</span> : null}
                           {reste > 0 && i === vues.length - 1 ? (
