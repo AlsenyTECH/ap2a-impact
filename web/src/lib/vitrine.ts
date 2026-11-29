@@ -41,7 +41,7 @@ export const MEDIAS_PAR_DEFAUT: MediaVitrine[] = [
   // Fond du haut de page : la boucle muette montée à partir des reportages de l'association.
   { ...defaut(0, 'accueil', 'boucle', ''), id: 'defaut-accueil-boucle', type: 'video', chemin: '/video/ap2a-boucle.mp4', apercu: '/video/ap2a-boucle-apercu.webp' },
   // Le film des réalisations (une minute).
-  { ...defaut(0, 'video', 'film', 'Une année d\'actions, en une minute'), id: 'defaut-video-film', type: 'video', chemin: '/video/ap2a-realisations.mp4', apercu: '/video/ap2a-realisations-apercu.webp' },
+  { ...defaut(0, 'video', 'film', 'Une année d\'actions, en une minute'), id: 'defaut-video-film', type: 'video', chemin: '/video/ap2a-realisations.mp4', apercu: '/vitrine/kits-rue.webp' },
   defaut(0, 'fondatrice', 'fondatrice-sourire', 'Fatou Kiné Diakhaté'),
   // La galerie reprend toutes les photos des réalisations.
   ...REALISATIONS.flatMap(mediasRealisation),

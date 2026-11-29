@@ -9,24 +9,10 @@ import {
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import logo from '@/assets/logo_AP2A.jpeg'
-import illusHero from '@/assets/illustrations/hero-communaute.svg'
-import illusFormation from '@/assets/illustrations/formation.svg'
-import illusFemmes from '@/assets/illustrations/femmes.svg'
-import illusSante from '@/assets/illustrations/sante.svg'
-import illusJeunesse from '@/assets/illustrations/jeunesse.svg'
-import illusCadre from '@/assets/illustrations/cadre-de-vie.svg'
-import illusCitoyennete from '@/assets/illustrations/citoyennete.svg'
-import bleuHero from '@/assets/illustrations/ap2a/hero-communaute.svg'
-import bleuFormation from '@/assets/illustrations/ap2a/formation.svg'
-import bleuFemmes from '@/assets/illustrations/ap2a/femmes.svg'
-import bleuSante from '@/assets/illustrations/ap2a/sante.svg'
-import bleuJeunesse from '@/assets/illustrations/ap2a/jeunesse.svg'
-import bleuCadre from '@/assets/illustrations/ap2a/cadre-de-vie.svg'
-import bleuCitoyennete from '@/assets/illustrations/ap2a/citoyennete.svg'
 import { FondAccueil, LecteurFilm, MurImages, Visionneuse } from '@/components/VitrineMedias'
-import { REALISATIONS, mediasRealisation } from '@/lib/realisations'
+import { REALISATIONS, VIDEOS_COURTES, mediasRealisation } from '@/lib/realisations'
 import { choisirMode, choisirTheme, useMode, useTheme } from '@/lib/theme'
-import { MEDIAS_PAR_DEFAUT, melanger, urlVitrine, useMediasVitrine, type EmplacementMedia, type MediaVitrine } from '@/lib/vitrine'
+import { MEDIAS_PAR_DEFAUT, apercuMedia, melanger, urlVitrine, useMediasVitrine, type EmplacementMedia, type MediaVitrine } from '@/lib/vitrine'
 
 /** Coordonnées publiques de l'association (à compléter par le bureau). */
 const INSTAGRAM = 'https://www.instagram.com/ap2a_sn/'
@@ -87,32 +73,32 @@ const REPERES = [
 
 const DOMAINES = [
   {
-    icone: GraduationCap, titre: 'Formation professionnelle', illus: illusFormation, couleur: 'var(--v-vert)',
+    icone: GraduationCap, titre: 'Formation professionnelle', photo: '/vitrine/09aout-6691.webp', couleur: 'var(--v-vert)',
     texte: 'Des formations qualifiantes qui ouvrent un métier : électricité bâtiment, maintenance mécanique, plomberie… avec un titre de qualification et un kit pour démarrer.',
     chiffre: '50 jeunes', legende: 'formés et équipés de kits d\'insertion',
   },
   {
-    icone: HandHeart, titre: 'Autonomie des femmes', illus: illusFemmes, couleur: '#b4561f',
+    icone: HandHeart, titre: 'Autonomie des femmes', photo: '/vitrine/15aout-9318.webp', couleur: '#b4561f',
     texte: 'Former, certifier et financer les groupements de femmes : la certification devient un passeport vers l\'autonomie financière.',
     chiffre: '700 femmes', legende: 'ont reçu leur attestation de formation',
   },
   {
-    icone: HeartPulse, titre: 'Santé', illus: illusSante, couleur: '#a3264a',
+    icone: HeartPulse, titre: 'Santé', photo: '/vitrine/08aout-5876.webp', couleur: '#a3264a',
     texte: 'Des campagnes de dépistage et de soins au plus près des habitants, en particulier des personnes âgées, avec prise en charge chirurgicale.',
     chiffre: '280 dépistés', legende: 'et 85 opérés de la cataracte en un week-end',
   },
   {
-    icone: Trophy, titre: 'Jeunesse et sport', illus: illusJeunesse, couleur: '#8a6a10',
+    icone: Trophy, titre: 'Jeunesse et sport', photo: '/vitrine/finale-fair-play.webp', couleur: '#8a6a10',
     texte: 'Soutenir les associations sportives et culturelles (ASC) qui font vivre les quartiers et encadrent la jeunesse.',
     chiffre: '+20 M FCFA', legende: 'mobilisés pour le sport et l\'avenir de la jeunesse',
   },
   {
-    icone: Droplets, titre: 'Cadre de vie', illus: illusCadre, couleur: '#0b5cad',
+    icone: Droplets, titre: 'Cadre de vie', photo: '/vitrine/mass-0669.webp', couleur: '#0b5cad',
     texte: 'Face aux inondations récurrentes : aide d\'urgence aux sinistrés, motopompes pour les unités, et concertation entre habitants et experts sur l\'assainissement.',
     chiffre: '50 motopompes', legende: 'remises pour lutter contre les inondations',
   },
   {
-    icone: UsersRound, titre: 'Citoyenneté', illus: illusCitoyennete, couleur: '#4b3a8f',
+    icone: UsersRound, titre: 'Citoyenneté', photo: '/vitrine/19sept-1690.webp', couleur: '#4b3a8f',
     texte: 'Mobiliser les délégués de quartier, les associations et les habitants des vingt-six unités autour de projets communautaires concrets.',
     chiffre: 'Toutes les unités', legende: 'des Parcelles Assainies, et au-delà',
   },
@@ -139,16 +125,11 @@ interface Chiffres { actions: number; personnes: number; femmes: number; jeunes:
 /* Page                                                               */
 /* ------------------------------------------------------------------ */
 
-const BLEUS = new Map([
-  [illusHero, bleuHero], [illusFormation, bleuFormation], [illusFemmes, bleuFemmes], [illusSante, bleuSante],
-  [illusJeunesse, bleuJeunesse], [illusCadre, bleuCadre], [illusCitoyennete, bleuCitoyennete],
-])
 
 export function Vitrine({ connecte = false }: { connecte?: boolean }) {
   // Couleurs (bleu AP2A ou vert) et affichage (clair ou sombre), au choix du visiteur.
   const theme = useTheme()
   const { sombre } = useMode()
-  const illus = (u: string) => (theme === 'ap2a' ? BLEUS.get(u) ?? u : u)
   const [menu, setMenu] = useState(false)
   const [defile, setDefile] = useState(false)
   useEffect(() => {
@@ -338,6 +319,20 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
           <Apparait delai={100}>
             <LecteurFilm media={film} defaut={{ src: '/ap2a-promo.mp4', affiche: '/ap2a-promo-apercu.webp', titre: 'L\'AP2A en 30 secondes' }} />
           </Apparait>
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {VIDEOS_COURTES.map((v, i) => (
+              <button key={v.id} onClick={() => setVisio({ medias: VIDEOS_COURTES, i })}
+                className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-v-nuit-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-or">
+                <img src={apercuMedia(v) ?? ''} alt="" loading="lazy" className="size-full object-cover transition duration-700 group-hover:scale-105" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                <span className="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-v-or text-v-nuit shadow-xl transition group-hover:scale-110"><Play className="ml-0.5 size-6 fill-current" /></span>
+                <span className="absolute inset-x-0 bottom-0 p-4">
+                  <span className="block font-heading text-lg font-bold leading-tight text-white">{v.titre}</span>
+                  <span className="mt-1 block text-xs text-white/75">{v.legende}</span>
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -366,12 +361,13 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
                     ) : null}
                   </header>
                   <div>
-                    <div className={cn('grid gap-2 sm:gap-3', vues.length > 2 ? 'h-[22rem] grid-cols-4 grid-rows-2 sm:h-[30rem]' : vues.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
+                    <div className={cn('grid gap-2 sm:gap-3', vues.length > 3 ? 'h-[22rem] grid-cols-4 grid-rows-2 sm:h-[30rem]' : vues.length === 3 ? 'grid-cols-3' : vues.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
                       {vues.map((m, i) => (
                         <button key={m.id} onClick={() => setVisio({ medias, i })}
                           className={cn('group relative overflow-hidden rounded-2xl bg-v-nuit-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-vert',
-                            vues.length > 2 ? (i === 0 ? 'col-span-4 row-span-1 sm:col-span-2 sm:row-span-2' : 'col-span-1 row-span-1 max-sm:[&:nth-child(n+6)]:hidden') : 'aspect-[4/3]')}>
-                          <img src={urlVitrine(m.chemin)!} alt={m.legende} loading="lazy" decoding="async" className="size-full object-cover transition duration-700 group-hover:scale-105" />
+                            vues.length > 3 ? (i === 0 ? 'col-span-4 row-span-1 sm:col-span-2 sm:row-span-2' : 'col-span-1 row-span-1') : vues.length === 3 ? 'aspect-[3/4]' : 'aspect-[4/3]')}>
+                          <img src={apercuMedia(m) ?? ''} alt={m.legende} loading="lazy" decoding="async" className="size-full object-cover transition duration-700 group-hover:scale-105" />
+                          {m.type === 'video' ? <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Play className="size-3.5 fill-current" /> Vidéo</span> : null}
                           {reste > 0 && i === vues.length - 1 ? (
                             <span className="absolute inset-0 flex items-center justify-center bg-v-nuit/65 font-heading text-xl font-bold text-white backdrop-blur-[2px] sm:text-2xl">+{reste} photos</span>
                           ) : null}
@@ -412,8 +408,9 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
             {DOMAINES.map((d, i) => (
               <Apparait key={d.titre} delai={(i % 3) * 110}>
                 <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-black/5 transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl">
-                  <div className="relative overflow-hidden bg-v-papier px-6 pt-6">
-                    <img src={illus(d.illus)} alt="" loading="lazy" className="mx-auto aspect-[4/3] w-full object-contain transition duration-700 group-hover:scale-[1.04]" />
+                  <div className="relative overflow-hidden bg-v-nuit-2">
+                    <img src={d.photo} alt={d.titre} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
                     <span className="absolute left-5 top-5 inline-flex size-11 items-center justify-center rounded-2xl text-white shadow-md" style={{ background: d.couleur }}><d.icone className="size-5" /></span>
                   </div>
                   <div className="flex flex-1 flex-col p-7 pt-5">
