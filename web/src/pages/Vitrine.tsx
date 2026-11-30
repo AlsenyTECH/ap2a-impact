@@ -9,7 +9,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import logo from '@/assets/logo_AP2A.jpeg'
-import { FondAccueil, LecteurFilm, MurImages, Visionneuse } from '@/components/VitrineMedias'
+import { BoutonSon, FondAccueil, LecteurFilm, MurImages, VideoAuto, Visionneuse } from '@/components/VitrineMedias'
 import { RENDEZ_VOUS, REALISATIONS, TEMPS_FORTS, couverture, mediasRealisation } from '@/lib/realisations'
 import { choisirMode, choisirTheme, useMode, useTheme } from '@/lib/theme'
 import { MEDIAS_PAR_DEFAUT, melanger, urlVitrine, useMediasVitrine, type EmplacementMedia, type MediaVitrine } from '@/lib/vitrine'
@@ -179,6 +179,8 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
   const portrait = du('fondatrice').find((m) => m.type === 'photo')
   const urlPortrait = urlVitrine(portrait?.chemin) ?? '/photos/ministre-rouge.webp'
   const [filmOuvert, setFilmOuvert] = useState(false)
+  // Une seule vidéo des temps forts avec le son à la fois.
+  const [sonActif, setSonActif] = useState<string | null>(null)
   const [visio, setVisio] = useState<{ medias: MediaVitrine[]; i: number } | null>(null)
 
   const liens: [string, string][] = [
@@ -287,27 +289,25 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
               return (
                 <Apparait key={r.id} delai={k * 120}>
                   <article className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-v-nuit text-white shadow-xl">
-                    <button onClick={() => setVisio({ medias, i: 0 })} aria-label={`Regarder la vidéo : ${r.titre}`}
-                      className="relative block aspect-[4/5] w-full overflow-hidden text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-v-or">
-                      <img src={couverture(r)} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105" />
-                      <span className="absolute inset-0 bg-gradient-to-t from-v-nuit via-v-nuit/40 to-transparent" />
-                      <span className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-xs font-semibold backdrop-blur">
-                        <Play className="size-3.5 fill-current" /> Vidéo de {r.videos?.[0].duree}
-                      </span>
-                      <span className="absolute right-5 top-1/3 flex size-16 items-center justify-center rounded-full bg-v-or text-v-nuit opacity-90 shadow-2xl transition group-hover:scale-110 group-hover:opacity-100">
-                        <Play className="ml-1 size-7 fill-current" />
-                      </span>
-                      <span className="absolute inset-x-0 bottom-0 p-6">
-                        <span className="block text-sm font-semibold text-v-or">{r.quand}</span>
-                        <span className="mt-1 block font-heading text-2xl font-bold leading-tight md:text-[1.7rem]">{r.titre}</span>
-                        {r.chiffre ? (
-                          <span className="mt-4 block">
-                            <span className="block font-heading text-3xl font-bold leading-none">{r.chiffre.valeur}</span>
-                            <span className="mt-1 block text-sm text-white/75">{r.chiffre.libelle}</span>
-                          </span>
-                        ) : null}
-                      </span>
-                    </button>
+                    <div className="relative aspect-[4/5] w-full overflow-hidden">
+                      <VideoAuto src={`/video/${r.videos![0].f}.mp4`} affiche={couverture(r)} son={sonActif === r.id}
+                        className="absolute inset-0 size-full object-cover" />
+                      <button onClick={() => { setSonActif(null); setVisio({ medias, i: 0 }) }} aria-label={`Regarder en grand : ${r.titre}`}
+                        className="absolute inset-0 block text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-v-or">
+                        <span className="absolute inset-0 bg-gradient-to-t from-v-nuit from-30% via-v-nuit/75 via-50% to-transparent to-75%" />
+                        <span className="absolute inset-x-0 bottom-0 p-6">
+                          <span className="block text-sm font-semibold text-v-or">{r.quand}</span>
+                          <span className="mt-1 block font-heading text-2xl font-bold leading-tight md:text-[1.7rem]">{r.titre}</span>
+                          {r.chiffre ? (
+                            <span className="mt-4 block">
+                              <span className="block font-heading text-3xl font-bold leading-none">{r.chiffre.valeur}</span>
+                              <span className="mt-1 block text-sm text-white/75">{r.chiffre.libelle}</span>
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                      <BoutonSon actif={sonActif === r.id} basculer={() => setSonActif(sonActif === r.id ? null : r.id)} className="absolute left-5 top-5" />
+                    </div>
                     <div className="flex flex-1 flex-col gap-4 p-6 pt-5">
                       <p className="flex-1 text-[15px] leading-relaxed text-white/75">{r.texte}</p>
                       <div className="flex flex-wrap gap-2">

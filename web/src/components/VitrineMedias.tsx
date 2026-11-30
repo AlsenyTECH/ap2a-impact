@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Play, Volume2, VolumeX, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apercuMedia, urlVitrine, type MediaVitrine } from '@/lib/vitrine'
 
@@ -86,14 +86,30 @@ function VideoFichier({ src, affiche, titre, vertical }: { src: string; affiche?
   )
 }
 
+function FilmAuto({ src, affiche }: { src: string; affiche: string | null }) {
+  const [avecSon, setAvecSon] = useState(false)
+  const ref = useRef<HTMLVideoElement>(null)
+  if (avecSon) {
+    return <div className="aspect-video overflow-hidden rounded-[1.75rem] bg-black shadow-2xl"><video ref={ref} className="size-full bg-black object-contain" src={src} poster={affiche ?? undefined} controls autoPlay playsInline /></div>
+  }
+  return (
+    <div className="relative aspect-video overflow-hidden rounded-[1.75rem] bg-black shadow-2xl ring-1 ring-black/10">
+      <VideoAuto src={src} affiche={affiche} className="size-full object-cover" />
+      <button onClick={() => setAvecSon(true)} className="group absolute inset-0 flex items-end justify-start p-5" aria-label="Regarder le film avec le son">
+        <span className="inline-flex items-center gap-2 rounded-full bg-v-or px-5 py-3 text-sm font-semibold text-v-nuit shadow-xl transition group-hover:scale-105">
+          <Volume2 className="size-4" /> Regarder avec le son
+        </span>
+      </button>
+    </div>
+  )
+}
+
 /** Le film mis en avant : YouTube, fichier déposé par le bureau, ou le film court de l'association. */
 export function LecteurFilm({ media, defaut }: { media?: MediaVitrine; defaut: { src: string; affiche: string; titre: string } }) {
   if (media?.type === 'youtube' && media.youtube_id) {
     return <div className="aspect-video overflow-hidden rounded-[1.75rem] bg-black shadow-2xl ring-1 ring-black/10"><YoutubeLeger id={media.youtube_id} titre={media.titre} /></div>
   }
-  if (media?.type === 'video' && media.chemin) {
-    return <div className="aspect-video overflow-hidden rounded-[1.75rem] bg-black shadow-2xl ring-1 ring-black/10"><VideoFichier src={urlVitrine(media.chemin)!} affiche={urlVitrine(media.apercu)} titre={media.titre} /></div>
-  }
+  if (media?.type === 'video' && media.chemin) return <FilmAuto src={urlVitrine(media.chemin)!} affiche={urlVitrine(media.apercu)} />
   // Film vertical dans un cadre de téléphone.
   return (
     <div className="relative mx-auto w-[min(78vw,300px)]">
@@ -216,5 +232,45 @@ export function MurImages({ medias }: { medias: MediaVitrine[] }) {
       </div>
       {ouvert !== null ? <Visionneuse medias={medias} index={ouvert} changer={setOuvert} /> : null}
     </>
+  )
+}
+
+/**
+ * Vidéo qui se lance seule, sans le son (seul cas autorisé par les navigateurs), quand elle
+ * est à l'écran, et se met en pause quand on l'a quittée. Rien n'est téléchargé avant
+ * qu'elle approche de l'écran. Si le visiteur limite les animations, seule l'image reste.
+ */
+export function VideoAuto({ src, affiche, son = false, boucle = true, className, surFin }: {
+  src: string; affiche?: string | null; son?: boolean; boucle?: boolean; className?: string; surFin?: () => void
+}) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [proche, setProche] = useState(false)
+  const [reduit] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => { if (ref.current) ref.current.muted = !son }, [son])
+  useEffect(() => {
+    const v = ref.current
+    if (!v || reduit) return
+    const pres = new IntersectionObserver(([e]) => { if (e.isIntersecting) setProche(true) }, { rootMargin: '300px' })
+    const vue = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) v.play().catch(() => {})
+      else v.pause()
+    }, { threshold: 0.35 })
+    pres.observe(v); vue.observe(v)
+    return () => { pres.disconnect(); vue.disconnect() }
+  }, [reduit, proche])
+  if (reduit) return affiche ? <img src={affiche} alt="" className={className} /> : null
+  return (
+    <video ref={ref} className={className} src={proche ? src : undefined} poster={affiche ?? undefined}
+      muted={!son} loop={boucle} playsInline preload="none" onEnded={surFin} aria-hidden />
+  )
+}
+
+/** Bouton son, en surimpression sur une vidéo. */
+export function BoutonSon({ actif, basculer, className }: { actif: boolean; basculer: () => void; className?: string }) {
+  return (
+    <button onClick={basculer} aria-label={actif ? 'Couper le son' : 'Activer le son'} aria-pressed={actif}
+      className={cn('inline-flex items-center gap-2 rounded-full bg-black/55 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-v-or', className)}>
+      {actif ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />} {actif ? 'Son activé' : 'Activer le son'}
+    </button>
   )
 }
