@@ -205,25 +205,46 @@ export function Visionneuse({ medias, index, changer }: { medias: MediaVitrine[]
   )
 }
 
+/** Vignette légère d'une photo livrée avec le site (public/photos/mini), sinon l'aperçu normal. */
+function vignette(m: MediaVitrine) {
+  const u = apercuMedia(m) ?? ''
+  return u.startsWith('/photos/') ? u.replace('/photos/', '/photos/mini/') : u
+}
+
 /**
- * Mur d'images : deux rangées qui défilent lentement en sens opposés
- * (pause au survol) ; un clic ouvre la photo en grand.
+ * Mur d'images : deux rangées qui défilent lentement en sens opposés (pause au survol) ;
+ * un clic ouvre la photo en grand. Les vignettes (légères) sont toutes demandées dès que la
+ * section approche de l'écran : le chargement différé du navigateur arrive trop tard sur une
+ * bande qui défile de côté. Chaque vignette apparaît en fondu une fois prête.
  */
 export function MurImages({ medias }: { medias: MediaVitrine[] }) {
   const [ouvert, setOuvert] = useState<number | null>(null)
+  const [proche, setProche] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setProche(true); obs.disconnect() } }, { rootMargin: '1200px 0px' })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
   const moitie = Math.ceil(medias.length / 2)
   const rangees = [medias.slice(0, moitie).map((m, i) => [m, i] as const), medias.slice(moitie).map((m, i) => [m, moitie + i] as const)]
   return (
     <>
-      <div className="space-y-3 sm:space-y-4">
+      <div ref={ref} className="space-y-3 sm:space-y-4">
         {rangees.map((r, k) => (
           <div key={k} className="group flex overflow-hidden motion-reduce:overflow-x-auto">
             <div className={cn('vitrine-defile flex shrink-0 gap-3 pr-3 group-hover:[animation-play-state:paused] sm:gap-4 sm:pr-4', k === 1 && '[animation-direction:reverse]')}
               style={{ animationDuration: `${Math.max(40, r.length * 7)}s` }}>
               {[0, 1].flatMap((copie) => r.map(([m, i]) => (
                 <button key={`${copie}-${m.id}`} onClick={() => setOuvert(i)} tabIndex={copie ? -1 : 0} aria-hidden={copie ? true : undefined}
-                  className="relative h-44 shrink-0 overflow-hidden rounded-xl bg-v-nuit-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-or sm:h-60 lg:h-72">
-                  <img src={apercuMedia(m) ?? ''} alt={copie ? '' : (m.legende || m.titre || 'Action de l\'AP2A')} loading="lazy" decoding="async" className="h-full w-auto object-cover transition duration-500 hover:scale-105" />
+                  className="relative aspect-[16/9] h-44 shrink-0 overflow-hidden rounded-xl bg-v-nuit-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-or sm:h-60 lg:h-72">
+                  {proche ? (
+                    <img src={vignette(m)} alt={copie ? '' : (m.legende || m.titre || 'Action de l\'AP2A')} decoding="async"
+                      onLoad={(e) => e.currentTarget.classList.remove('opacity-0')}
+                      className="size-full object-cover opacity-0 transition duration-500 hover:scale-105" />
+                  ) : null}
                 </button>
               )))}
             </div>
