@@ -4,18 +4,24 @@ import { useQuery } from '@tanstack/react-query'
 import {
   Moon, Palette, Sun,
   ArrowRight, ArrowUpRight, BadgeCheck, Droplets, Eye, GraduationCap, HandHeart, HeartPulse, Instagram,
-  Landmark, MapPin, Menu, Play, ShieldCheck, Trophy, UsersRound, X,
+  Download, Landmark, MapPin, Menu, Play, Smartphone, ShieldCheck, Trophy, UsersRound, X,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import logo from '@/assets/logo_AP2A.jpeg'
 import { FondAccueil, LecteurFilm, MurImages, Visionneuse } from '@/components/VitrineMedias'
-import { REALISATIONS, VIDEOS_COURTES, mediasRealisation } from '@/lib/realisations'
+import { RENDEZ_VOUS, REALISATIONS, TEMPS_FORTS, couverture, mediasRealisation } from '@/lib/realisations'
 import { choisirMode, choisirTheme, useMode, useTheme } from '@/lib/theme'
-import { MEDIAS_PAR_DEFAUT, apercuMedia, melanger, urlVitrine, useMediasVitrine, type EmplacementMedia, type MediaVitrine } from '@/lib/vitrine'
+import { MEDIAS_PAR_DEFAUT, melanger, urlVitrine, useMediasVitrine, type EmplacementMedia, type MediaVitrine } from '@/lib/vitrine'
 
 /** Coordonnées publiques de l'association (à compléter par le bureau). */
 const INSTAGRAM = 'https://www.instagram.com/ap2a_sn/'
+
+/** Le film au format vertical, pour les téléphones et le partage sur WhatsApp. */
+const FILM_VERTICAL: MediaVitrine = {
+  id: 'film-vertical', type: 'video', emplacement: 'video', chemin: '/video/ap2a-film-vertical.mp4', apercu: '/video/ap2a-film-vertical.webp',
+  youtube_id: null, titre: 'Une année d\'actions, en une minute', legende: 'Version verticale, à partager sur WhatsApp et TikTok.', ordre: 0, publie: true, cree_le: '2026-11-30',
+}
 
 /* ------------------------------------------------------------------ */
 /* Petits outils d'animation                                          */
@@ -73,32 +79,32 @@ const REPERES = [
 
 const DOMAINES = [
   {
-    icone: GraduationCap, titre: 'Formation professionnelle', photo: '/vitrine/09aout-6691.webp', couleur: 'var(--v-vert)',
+    icone: GraduationCap, titre: 'Formation professionnelle', couleur: 'var(--v-vert)',
     texte: 'Des formations qualifiantes qui ouvrent un métier : électricité bâtiment, maintenance mécanique, plomberie… avec un titre de qualification et un kit pour démarrer.',
     chiffre: '50 jeunes', legende: 'formés et équipés de kits d\'insertion',
   },
   {
-    icone: HandHeart, titre: 'Autonomie des femmes', photo: '/vitrine/15aout-9318.webp', couleur: '#b4561f',
+    icone: HandHeart, titre: 'Autonomie des femmes', couleur: '#b4561f',
     texte: 'Former, certifier et financer les groupements de femmes : la certification devient un passeport vers l\'autonomie financière.',
     chiffre: '700 femmes', legende: 'ont reçu leur attestation de formation',
   },
   {
-    icone: HeartPulse, titre: 'Santé', photo: '/vitrine/08aout-5876.webp', couleur: '#a3264a',
+    icone: HeartPulse, titre: 'Santé', couleur: '#a3264a',
     texte: 'Des campagnes de dépistage et de soins au plus près des habitants, en particulier des personnes âgées, avec prise en charge chirurgicale.',
     chiffre: '280 dépistés', legende: 'et 85 opérés de la cataracte en un week-end',
   },
   {
-    icone: Trophy, titre: 'Jeunesse et sport', photo: '/vitrine/finale-fair-play.webp', couleur: '#8a6a10',
+    icone: Trophy, titre: 'Jeunesse et sport', couleur: '#8a6a10',
     texte: 'Soutenir les associations sportives et culturelles (ASC) qui font vivre les quartiers et encadrent la jeunesse.',
     chiffre: '+20 M FCFA', legende: 'mobilisés pour le sport et l\'avenir de la jeunesse',
   },
   {
-    icone: Droplets, titre: 'Cadre de vie', photo: '/vitrine/mass-0669.webp', couleur: '#0b5cad',
+    icone: Droplets, titre: 'Cadre de vie', couleur: '#0b5cad',
     texte: 'Face aux inondations récurrentes : aide d\'urgence aux sinistrés, motopompes pour les unités, et concertation entre habitants et experts sur l\'assainissement.',
     chiffre: '50 motopompes', legende: 'remises pour lutter contre les inondations',
   },
   {
-    icone: UsersRound, titre: 'Citoyenneté', photo: '/vitrine/19sept-1690.webp', couleur: '#4b3a8f',
+    icone: UsersRound, titre: 'Citoyenneté', couleur: '#4b3a8f',
     texte: 'Mobiliser les délégués de quartier, les associations et les habitants des vingt-six unités autour de projets communautaires concrets.',
     chiffre: 'Toutes les unités', legende: 'des Parcelles Assainies, et au-delà',
   },
@@ -156,7 +162,7 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
     [chiffres.kits, 'kits remis'],
     [chiffres.certificats, 'certificats délivrés'],
     [chiffres.partenaires, 'partenaires'],
-  ] as [number, string][]).filter(([n]) => n > 0) : []
+  ] as [number, string][]).filter(([n]) => n >= 10) : []
 
   const { data: publies = [] } = useMediasVitrine()
   // Pour chaque emplacement : ce que le bureau a publié, sinon les médias livrés avec le site.
@@ -171,13 +177,13 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
   // La galerie additionne les photos du bureau et celles livrées avec le site.
   const galerie = melanger([...publies.filter((m) => m.emplacement === 'galerie'), ...MEDIAS_PAR_DEFAUT.filter((m) => m.emplacement === 'galerie')], graine)
   const portrait = du('fondatrice').find((m) => m.type === 'photo')
-  const urlPortrait = urlVitrine(portrait?.chemin) ?? '/vitrine/fondatrice-sourire.webp'
+  const urlPortrait = urlVitrine(portrait?.chemin) ?? '/photos/ministre-rouge.webp'
   const [filmOuvert, setFilmOuvert] = useState(false)
   const [visio, setVisio] = useState<{ medias: MediaVitrine[]; i: number } | null>(null)
 
   const liens: [string, string][] = [
-    ['#ministre', 'La ministre'], ['#film', 'Le film'], ['#realisations', 'Réalisations'],
-    ['#images', 'Images'], ['#actions', 'Domaines'], ['#rejoindre', 'Nous rejoindre'],
+    ['#temps-forts', 'Temps forts'], ['#realisations', 'Réalisations'], ['#ministre', 'La ministre'],
+    ['#film', 'Le film'], ['#images', 'Images'], ['#rejoindre', 'Nous rejoindre'],
   ]
   const espace = connecte ? '/' : '/connexion'
 
@@ -249,7 +255,7 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
                 <span className="flex size-9 items-center justify-center rounded-full bg-v-nuit text-v-or"><Play className="ml-0.5 size-4 fill-current" /></span>
                 Regarder le film (1 min)
               </button>
-              <a href="#realisations" className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/20 px-6 py-3 font-semibold text-white backdrop-blur transition hover:bg-white/10">
+              <a href="#temps-forts" className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/20 px-6 py-3 font-semibold text-white backdrop-blur transition hover:bg-white/10">
                 Voir les réalisations
               </a>
             </Apparait>
@@ -267,23 +273,127 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
         </div>
       </section>
 
+      {/* ---------------- Trois temps forts ---------------- */}
+      <section id="temps-forts" className="scroll-mt-16 bg-v-papier py-20 md:py-28">
+        <div className="mx-auto max-w-7xl px-5 md:px-8">
+          <Apparait className="flex flex-wrap items-end justify-between gap-6">
+            <h2 className="max-w-2xl font-heading text-[clamp(2.4rem,5vw,4rem)] font-bold leading-[1] tracking-[-0.02em]">Trois temps forts de l'année.</h2>
+            <p className="max-w-md text-lg leading-relaxed text-v-texte">Chacun en vidéo courte, à regarder ici ou à partager sur WhatsApp.</p>
+          </Apparait>
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {TEMPS_FORTS.map((r, k) => {
+              const medias = mediasRealisation(r)
+              const nbVideos = r.videos?.length ?? 0
+              return (
+                <Apparait key={r.id} delai={k * 120}>
+                  <article className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] bg-v-nuit text-white shadow-xl">
+                    <button onClick={() => setVisio({ medias, i: 0 })} aria-label={`Regarder la vidéo : ${r.titre}`}
+                      className="relative block aspect-[4/5] w-full overflow-hidden text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-v-or">
+                      <img src={couverture(r)} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105" />
+                      <span className="absolute inset-0 bg-gradient-to-t from-v-nuit via-v-nuit/40 to-transparent" />
+                      <span className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-xs font-semibold backdrop-blur">
+                        <Play className="size-3.5 fill-current" /> Vidéo de {r.videos?.[0].duree}
+                      </span>
+                      <span className="absolute right-5 top-1/3 flex size-16 items-center justify-center rounded-full bg-v-or text-v-nuit opacity-90 shadow-2xl transition group-hover:scale-110 group-hover:opacity-100">
+                        <Play className="ml-1 size-7 fill-current" />
+                      </span>
+                      <span className="absolute inset-x-0 bottom-0 p-6">
+                        <span className="block text-sm font-semibold text-v-or">{r.quand}</span>
+                        <span className="mt-1 block font-heading text-2xl font-bold leading-tight md:text-[1.7rem]">{r.titre}</span>
+                        {r.chiffre ? (
+                          <span className="mt-4 block">
+                            <span className="block font-heading text-3xl font-bold leading-none">{r.chiffre.valeur}</span>
+                            <span className="mt-1 block text-sm text-white/75">{r.chiffre.libelle}</span>
+                          </span>
+                        ) : null}
+                      </span>
+                    </button>
+                    <div className="flex flex-1 flex-col gap-4 p-6 pt-5">
+                      <p className="flex-1 text-[15px] leading-relaxed text-white/75">{r.texte}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {r.photos.length ? (
+                          <button onClick={() => setVisio({ medias, i: nbVideos })} className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10">
+                            Voir les {r.photos.length} photos
+                          </button>
+                        ) : null}
+                        {r.videos?.slice(1).map((v, j) => (
+                          <button key={v.f} onClick={() => setVisio({ medias, i: j + 1 })} className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10">
+                            {v.legende}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </article>
+                </Apparait>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- Toute l'année ---------------- */}
+      <section id="realisations" className="scroll-mt-16 bg-v-papier-2 py-20 md:py-28">
+        <div className="mx-auto max-w-7xl px-5 md:px-8">
+          <Apparait className="max-w-3xl">
+            <h2 className="font-heading text-[clamp(2.2rem,4.5vw,3.6rem)] font-bold leading-[1.02] tracking-[-0.02em]">Et tout au long de l'année.</h2>
+            <p className="mt-4 text-lg text-v-texte">Touchez une réalisation pour ouvrir ses photos.</p>
+          </Apparait>
+          <ol className="mt-12 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            {REALISATIONS.map((r) => {
+              const medias = mediasRealisation(r)
+              return (
+                <li key={r.id}>
+                  <button onClick={() => setVisio({ medias, i: 0 })} aria-label={`Voir les photos : ${r.titre}`}
+                    className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl bg-v-nuit-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-vert">
+                    <img src={couverture(r)} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105" />
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                    <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-v-nuit">{r.quand}</span>
+                    <span className="absolute inset-x-0 bottom-0 p-5 text-white">
+                      <span className="block font-heading text-xl font-bold leading-tight">{r.titre}</span>
+                      <span className="mt-1 flex items-center gap-1.5 text-sm text-white/80"><MapPin className="size-3.5 shrink-0" /> {r.lieu}</span>
+                    </span>
+                    <span className="absolute right-4 top-4 rounded-full bg-black/50 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">{r.photos.length} photos</span>
+                  </button>
+                  <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{r.texte}</p>
+                  {r.chiffre ? <p className="mt-2 font-heading text-lg font-bold text-v-vert">{r.chiffre.valeur} <span className="font-sans text-sm font-normal text-muted-foreground">{r.chiffre.libelle}</span></p> : null}
+                </li>
+              )
+            })}
+          </ol>
+
+          <Apparait className="mt-16">
+            <div className="grid items-center gap-6 overflow-hidden rounded-[1.75rem] bg-v-nuit p-5 text-white sm:grid-cols-[11rem_1fr] sm:p-6 md:gap-10">
+              <button onClick={() => setVisio({ medias: [{ id: 'affiche-rdv', type: 'photo', emplacement: 'galerie', chemin: RENDEZ_VOUS.affiche, apercu: null, youtube_id: null, titre: RENDEZ_VOUS.titre, legende: `${RENDEZ_VOUS.quand}, ${RENDEZ_VOUS.lieu}.`, ordre: 0, publie: true, cree_le: '2026-11-30' }], i: 0 })}
+                className="mx-auto block w-40 overflow-hidden rounded-xl shadow-xl sm:w-full" aria-label="Voir l'affiche en grand">
+                <img src={RENDEZ_VOUS.affiche} alt={`Affiche : ${RENDEZ_VOUS.titre}`} loading="lazy" className="w-full" />
+              </button>
+              <div>
+                <div className="text-sm font-semibold text-v-or">Dernier rendez-vous, {RENDEZ_VOUS.quand.toLowerCase()}, {RENDEZ_VOUS.lieu.toLowerCase()}</div>
+                <h3 className="mt-2 font-heading text-2xl font-bold text-white md:text-3xl">{RENDEZ_VOUS.titre}</h3>
+                <p className="mt-3 max-w-2xl leading-relaxed text-white/75">{RENDEZ_VOUS.texte}</p>
+              </div>
+            </div>
+          </Apparait>
+        </div>
+      </section>
+
       {/* ---------------- La ministre ---------------- */}
       <section id="ministre" className="scroll-mt-16 overflow-hidden bg-v-papier py-20 md:py-28">
         <div className="mx-auto grid max-w-7xl gap-14 px-5 md:px-8 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-20">
           <Apparait className="relative mx-auto w-full max-w-md lg:sticky lg:top-24">
             <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-v-nuit shadow-2xl">
-              <img src={urlPortrait} alt="Fatou Kiné Diakhaté" className="size-full object-cover object-top" />
+              <img src={urlPortrait} alt="Fatou Kiné Diakhaté" loading="lazy" className="size-full object-cover object-top" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-6 pt-20 text-white">
                 <div className="flex items-center gap-2 text-sm"><Landmark className="size-4 shrink-0 text-v-or" /> Nommée le 12 mai 2024, une première au Sénégal</div>
               </div>
             </div>
-            <img src="/vitrine/ministre-micro.webp" alt="Fatou Kiné Diakhaté s'adresse aux familles" loading="lazy"
-              className="absolute -bottom-10 -right-4 hidden aspect-[3/4] w-40 rounded-2xl object-cover shadow-2xl ring-8 ring-v-papier sm:block md:-right-12 md:w-48" />
+            <img src="/photos/sos-portrait.webp" alt="Fatou Kiné Diakhaté en visite" loading="lazy"
+              className="absolute -bottom-10 -right-4 hidden aspect-[4/5] w-40 rounded-2xl object-cover shadow-2xl ring-8 ring-v-papier sm:block md:-right-12 md:w-48" />
           </Apparait>
           <div>
             <Apparait>
               <h2 className="font-heading text-[clamp(2.6rem,5.5vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.02em]">Fatou Kiné Diakhaté</h2>
-              <p className="mt-4 text-xl text-v-texte">Directrice de Cabinet adjointe du Président de la République, première femme à ce poste, et fondatrice de l'AP2A.</p>
+              <p className="mt-4 text-xl text-v-texte">Directrice de Cabinet adjointe du Président de la République, première femme à ce poste, Ambassadrice des régies de quartier du Sénégal et fondatrice de l'AP2A.</p>
             </Apparait>
             <Apparait delai={100}>
               <blockquote className="mt-10 border-l-4 border-v-vert pl-6 font-heading text-2xl font-semibold leading-snug md:text-3xl">
@@ -314,118 +424,51 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
         <div className="mx-auto max-w-6xl px-5 md:px-8">
           <Apparait className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <h2 className="max-w-2xl font-heading text-4xl font-bold leading-tight tracking-tight text-white md:text-5xl">{film?.titre || 'Une année d\'actions, en une minute'}</h2>
-            <p className="max-w-sm text-white/70">{film?.legende || 'Kits scolaires, Yeumbeul, femmes, jeunes, inondations : le terrain, sans commentaire.'}</p>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => setVisio({ medias: [FILM_VERTICAL], i: 0 })} className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-sm font-semibold hover:bg-white/10">
+                <Smartphone className="size-4" /> Version téléphone
+              </button>
+              <a href={FILM_VERTICAL.chemin!} download="AP2A-une-annee-d-actions.mp4" className="inline-flex items-center gap-2 rounded-full bg-v-or px-4 py-2 text-sm font-semibold text-v-nuit hover:bg-v-or-clair">
+                <Download className="size-4" /> Télécharger pour WhatsApp
+              </a>
+            </div>
           </Apparait>
           <Apparait delai={100}>
-            <LecteurFilm media={film} defaut={{ src: '/ap2a-promo.mp4', affiche: '/ap2a-promo-apercu.webp', titre: 'L\'AP2A en 30 secondes' }} />
+            <LecteurFilm media={film} defaut={{ src: '/video/ap2a-film.mp4', affiche: '/photos/yeumbeul-arrivee.webp', titre: 'Une année d\'actions' }} />
           </Apparait>
-          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {VIDEOS_COURTES.map((v, i) => (
-              <button key={v.id} onClick={() => setVisio({ medias: VIDEOS_COURTES, i })}
-                className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-v-nuit-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-or">
-                <img src={apercuMedia(v) ?? ''} alt="" loading="lazy" className="size-full object-cover transition duration-700 group-hover:scale-105" />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-                <span className="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-v-or text-v-nuit shadow-xl transition group-hover:scale-110"><Play className="ml-0.5 size-6 fill-current" /></span>
-                <span className="absolute inset-x-0 bottom-0 p-4">
-                  <span className="block font-heading text-lg font-bold leading-tight text-white">{v.titre}</span>
-                  <span className="mt-1 block text-xs text-white/75">{v.legende}</span>
-                </span>
-              </button>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* ---------------- Réalisations ---------------- */}
-      <section id="realisations" className="scroll-mt-16 bg-v-papier-2 py-20 md:py-28">
+      {/* ---------------- Domaines, en chiffres ---------------- */}
+      <section id="actions" className="scroll-mt-16 bg-v-papier-2 py-16 md:py-20">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
-          <Apparait className="max-w-3xl">
-            <h2 className="font-heading text-[clamp(2.4rem,5vw,4rem)] font-bold leading-[1] tracking-[-0.02em]">Ce qui a été fait.</h2>
-            <p className="mt-5 text-lg leading-relaxed text-v-texte">Les dernières actions de l'AP2A et de sa fondatrice, de la plus récente à la plus ancienne. Touchez une photo pour la voir en grand.</p>
+          <Apparait className="max-w-2xl">
+            <h2 className="font-heading text-3xl font-bold leading-tight tracking-tight md:text-4xl">Six domaines, des résultats mesurés.</h2>
           </Apparait>
-          <div className="mt-14 space-y-16 md:space-y-24">
-            {REALISATIONS.map((r) => {
-              const medias = mediasRealisation(r)
-              const vues = medias.slice(0, medias.length > 2 ? 5 : medias.length)
-              const reste = medias.length - vues.length
-              return (
-                <article key={r.id} className="grid gap-6 lg:grid-cols-[15rem_1fr] lg:gap-12">
-                  <header className="lg:sticky lg:top-24 lg:self-start">
-                    <div className="font-heading text-2xl font-bold text-v-vert">{r.quand}</div>
-                    <div className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4" /> {r.lieu}</div>
-                    {r.chiffre ? (
-                      <div className="mt-5 hidden lg:block">
-                        <div className="font-heading text-4xl font-bold">{r.chiffre.valeur}</div>
-                        <div className="text-sm text-muted-foreground">{r.chiffre.libelle}</div>
-                      </div>
-                    ) : null}
-                  </header>
-                  <div>
-                    <div className={cn('grid gap-2 sm:gap-3', vues.length > 3 ? 'h-[22rem] grid-cols-4 grid-rows-2 sm:h-[30rem]' : vues.length === 3 ? 'grid-cols-3' : vues.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
-                      {vues.map((m, i) => (
-                        <button key={m.id} onClick={() => setVisio({ medias, i })}
-                          className={cn('group relative overflow-hidden rounded-2xl bg-v-nuit-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v-vert',
-                            vues.length > 3 ? (i === 0 ? 'col-span-4 row-span-1 sm:col-span-2 sm:row-span-2' : 'col-span-1 row-span-1') : vues.length === 3 ? 'aspect-[3/4]' : vues.length === 1 ? 'aspect-[5/7] w-full max-w-sm' : 'aspect-[4/3]')}>
-                          <img src={apercuMedia(m) ?? ''} alt={m.legende} loading="lazy" decoding="async" className="size-full object-cover transition duration-700 group-hover:scale-105" />
-                          {m.type === 'video' ? <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur"><Play className="size-3.5 fill-current" /> Vidéo</span> : null}
-                          {reste > 0 && i === vues.length - 1 ? (
-                            <span className="absolute inset-0 flex items-center justify-center bg-v-nuit/65 font-heading text-xl font-bold text-white backdrop-blur-[2px] sm:text-2xl">+{reste} photos</span>
-                          ) : null}
-                        </button>
-                      ))}
-                    </div>
-                    <h3 className="mt-6 font-heading text-3xl font-bold tracking-tight md:text-4xl">{r.titre}</h3>
-                    <p className="mt-3 max-w-3xl text-lg leading-relaxed text-v-texte">{r.texte}</p>
-                    {r.chiffre ? <p className="mt-4 font-semibold text-v-vert lg:hidden">{r.chiffre.valeur} {r.chiffre.libelle}</p> : null}
-                  </div>
-                </article>
-              )
-            })}
-          </div>
+          <dl className="mt-10 grid gap-px overflow-hidden rounded-3xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+            {DOMAINES.map((d) => (
+              <div key={d.titre} className="flex gap-4 bg-card p-6">
+                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl text-white" style={{ background: d.couleur }}><d.icone className="size-5" /></span>
+                <div>
+                  <dt className="text-sm font-semibold text-muted-foreground">{d.titre}</dt>
+                  <dd className="mt-1 font-heading text-3xl font-bold" style={{ color: d.couleur }}>{d.chiffre}</dd>
+                  <dd className="text-sm leading-snug text-muted-foreground">{d.legende}</dd>
+                </div>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
       {/* ---------------- Toutes les images ---------------- */}
       <section id="images" className="scroll-mt-16 overflow-hidden bg-v-nuit py-20 text-white md:py-24">
         <div className="mx-auto mb-10 flex max-w-7xl flex-wrap items-end justify-between gap-4 px-5 md:px-8">
-          <h2 className="font-heading text-4xl font-bold leading-tight tracking-tight text-white md:text-5xl">{galerie.length} images du terrain</h2>
+          <h2 className="font-heading text-4xl font-bold leading-tight tracking-tight text-white md:text-5xl">Les images du terrain</h2>
           <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">
             <Instagram className="size-4" /> Suivre @ap2a_sn
           </a>
         </div>
         <MurImages medias={galerie} />
-      </section>
-
-      {/* ---------------- Actions ---------------- */}
-      <section id="actions" className="scroll-mt-20 bg-v-papier-2 py-20 md:py-28">
-        <div className="mx-auto max-w-7xl px-5 md:px-8">
-          <Apparait className="max-w-2xl">
-            <span className="text-base font-semibold text-v-vert">Nos actions</span>
-            <h2 className="mt-3 font-heading text-4xl font-bold leading-tight tracking-tight md:text-5xl">Sur le terrain, des résultats concrets.</h2>
-            <p className="mt-4 text-lg text-v-texte">Six domaines d'intervention, une même exigence : que chaque action change durablement une vie.</p>
-          </Apparait>
-          <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {DOMAINES.map((d, i) => (
-              <Apparait key={d.titre} delai={(i % 3) * 110}>
-                <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-black/5 transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl">
-                  <div className="relative overflow-hidden bg-v-nuit-2">
-                    <img src={d.photo} alt={d.titre} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-                    <span className="absolute left-5 top-5 inline-flex size-11 items-center justify-center rounded-2xl text-white shadow-md" style={{ background: d.couleur }}><d.icone className="size-5" /></span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-7 pt-5">
-                  <h3 className="font-heading text-2xl font-bold">{d.titre}</h3>
-                  <p className="mt-2 flex-1 leading-relaxed text-muted-foreground">{d.texte}</p>
-                  <div className="mt-6 border-t border-border pt-4">
-                    <div className="font-heading text-3xl font-bold" style={{ color: d.couleur }}>{d.chiffre}</div>
-                    <div className="text-sm text-muted-foreground">{d.legende}</div>
-                  </div>
-                  </div>
-                </article>
-              </Apparait>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* ---------------- Méthode ---------------- */}
@@ -451,7 +494,8 @@ export function Vitrine({ connecte = false }: { connecte?: boolean }) {
           ))}
         </div>
 
-        {enDirect.length ? (
+        {/* Montré seulement quand l'application a assez de données pour impressionner. */}
+        {enDirect.length >= 3 ? (
           <Apparait className="mt-14">
             <div className="rounded-[2rem] bg-gradient-to-br from-v-vert to-v-nuit p-8 text-white md:p-10">
               <div className="flex flex-wrap items-center justify-between gap-3">

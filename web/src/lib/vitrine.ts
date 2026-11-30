@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabase'
-import { REALISATIONS, mediasRealisation } from './realisations'
+import { PHOTOS_TERRAIN } from './realisations'
 
 /**
  * Médias de la page publique : photos et vidéos déposées par le bureau
@@ -41,10 +41,10 @@ export const MEDIAS_PAR_DEFAUT: MediaVitrine[] = [
   // Fond du haut de page : la boucle muette montée à partir des reportages de l'association.
   { ...defaut(0, 'accueil', 'boucle', ''), id: 'defaut-accueil-boucle', type: 'video', chemin: '/video/ap2a-boucle.mp4', apercu: '/video/ap2a-boucle-apercu.webp' },
   // Le film des réalisations (une minute).
-  { ...defaut(0, 'video', 'film', 'Une année d\'actions, en une minute'), id: 'defaut-video-film', type: 'video', chemin: '/video/ap2a-realisations.mp4', apercu: '/vitrine/kits-rue.webp' },
-  defaut(0, 'fondatrice', 'fondatrice-sourire', 'Fatou Kiné Diakhaté'),
+  { ...defaut(0, 'video', 'film', 'Une année d\'actions, en une minute'), id: 'defaut-video-film', type: 'video', chemin: '/video/ap2a-film.mp4', apercu: '/photos/yeumbeul-arrivee.webp' },
+  { ...defaut(0, 'fondatrice', 'portrait', 'Fatou Kiné Diakhaté'), chemin: '/photos/ministre-rouge.webp' },
   // La galerie reprend toutes les photos des réalisations.
-  ...REALISATIONS.flatMap(mediasRealisation),
+  ...PHOTOS_TERRAIN,
 ]
 
 /** Mélange stable pour une visite : même ordre tant que la graine ne change pas. */
