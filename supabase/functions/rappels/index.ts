@@ -314,8 +314,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
     const { type = 'hebdo', apercu = false, membre_id = null, acces_id = null, email: nouvelEmail = null, jour: jourRecu = null, telephone = null, membre_ids = [], canal = 'email',
-      action_id = null, evenement_id = null, tous = false, message = '' } = await req.json().catch(() => ({}))
-    if (!['hebdo', 'seances', 'sms', 'sms_test', 'invitation', 'invitations', 'changer_email', 'reinitialiser_2fa', 'annonce'].includes(type)) return repondre({ erreur: 'Type inconnu' }, 400)
+      action_id = null, evenement_id = null, tous = false, message = '', nom: nomControleur = '', controleur_id = null } = await req.json().catch(() => ({}))
+    if (!['hebdo', 'seances', 'sms', 'sms_test', 'invitation', 'invitations', 'changer_email', 'reinitialiser_2fa', 'annonce', 'controleur', 'controleur_mdp'].includes(type)) return repondre({ erreur: 'Type inconnu' }, 400)
     const jour = typeof jourRecu === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(jourRecu) ? jourRecu : null
 
     const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -353,6 +353,55 @@ Deno.serve(async (req) => {
       if (filtre.par) q = q.eq('envoye_par', filtre.par)
       if (filtre.membre) q = q.eq('membre_id', filtre.membre).in('statut', ['envoye', 'lien'])
       return (await q).count ?? 0
+    }
+
+    // Comptes contrôleurs du module « Contrôle d'accès » : pas des membres, ils ne font que scanner.
+    // Identifiant CTRL-XXXX et mot de passe tirés au hasard, montrés une seule fois à qui crée le compte.
+    if (type === 'controleur' || type === 'controleur_mdp') {
+      const moi = await appelant()
+      if (!moi || !(await droitDe(moi, 'acces.gerer'))) return repondre({ erreur: "Il faut le droit « Gérer le contrôle d'accès » (et votre double authentification validée)" }, 403)
+      const { count: creesAujourdhui } = await service.from('acc_controleurs').select('id', { count: 'exact', head: true })
+        .eq('cree_par', moi.id).gte('cree_le', new Date(Date.now() - 86_400_000).toISOString())
+      if (type === 'controleur' && (creesAujourdhui ?? 0) >= 100) return repondre({ erreur: 'Quota atteint : 100 comptes contrôleurs par jour' }, 429)
+      const hasard = (n: number, alphabet: string) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => alphabet[x % alphabet.length]).join('')
+      // Sans 0/O ni 1/I/L : lisible et facile à taper sur un téléphone.
+      const lisible = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+      const motDePasse = `${hasard(4, lisible)}-${hasard(4, lisible)}-${hasard(4, lisible)}`
+      let identifiant: string
+      let nom: string
+      if (type === 'controleur') {
+        nom = String(nomControleur ?? '').trim().slice(0, 80)
+        if (!nom) return repondre({ erreur: 'Donnez un nom au compte (ex. « Porte A — Moussa »)' }, 400)
+        let cree: { id: string } | null = null
+        identifiant = ''
+        for (let essai = 0; essai < 5 && !cree; essai++) {
+          identifiant = `CTRL-${hasard(5, lisible)}`
+          const { data, error } = await service.auth.admin.createUser({
+            email: `${identifiant.toLowerCase()}@controle.ap2a.invalid`, password: motDePasse, email_confirm: true,
+            app_metadata: { controleur: true }, user_metadata: { nom },
+          })
+          if (data?.user) cree = { id: data.user.id }
+          else if (!/already|exists|registered/i.test(error?.message ?? '')) return repondre({ erreur: 'Création du compte impossible pour le moment' }, 500)
+        }
+        if (!cree) return repondre({ erreur: 'Création du compte impossible pour le moment' }, 500)
+        const { error } = await service.from('acc_controleurs').insert({ user_id: cree.id, identifiant, nom, cree_par: moi.id })
+        if (error) {
+          await service.auth.admin.deleteUser(cree.id).catch(() => undefined)
+          return repondre({ erreur: 'Création du compte impossible pour le moment' }, 500)
+        }
+      } else {
+        const { data: c } = await service.from('acc_controleurs').select('id, user_id, identifiant, nom').eq('id', controleur_id).maybeSingle()
+        if (!c) return repondre({ erreur: 'Compte contrôleur introuvable' }, 404)
+        const { error } = await service.auth.admin.updateUserById(c.user_id, { password: motDePasse })
+        if (error) return repondre({ erreur: 'Changement impossible pour le moment' }, 500)
+        // Le téléphone qui avait l'ancien mot de passe est déconnecté.
+        await service.auth.admin.signOut(c.user_id, 'global').catch(() => undefined)
+        identifiant = c.identifiant
+        nom = c.nom
+      }
+      await service.from('journal').insert({ membre_id: moi.id, auteur_nom: moi.nomComplet, table_nom: 'acc_controleurs',
+        operation: type === 'controleur' ? 'CREATION_COMPTE' : 'NOUVEAU_MOT_DE_PASSE', libelle: `${nom} (${identifiant})` })
+      return repondre({ ok: true, identifiant, mot_de_passe: motDePasse, nom })
     }
 
     // Changer l'adresse de connexion d'un membre dont l'accès est activé : réservé à l'administrateur.

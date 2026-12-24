@@ -1002,4 +1002,82 @@ select verifier_rappels_lances();
 select t.ok((select statut = 'reussi' from rappels_lancements where type = 'hebdo' and jour = '2026-01-05'), 'rappels : réponse 200 sans échec, lancement réussi');
 drop schema net cascade;
 drop schema vault cascade;
+
+-- ===== Contrôle d'accès (événements à accréditation, badges KIIRAAY) =====
+insert into auth.users (email) values ('ctrl-ab12@controle.ap2a.invalid');
+insert into acc_controleurs (user_id, identifiant, nom) select id, 'CTRL-AB12', 'Porte A' from auth.users where email = 'ctrl-ab12@controle.ap2a.invalid';
+create function t.badge(num text) returns text language sql security definer as $$ select jeton from public.acc_badges where numero = num $$;
+grant execute on function t.badge(text) to authenticated;
+set role authenticated;
+select t.qui('admin@ap2a.sn');
+insert into acc_evenements (nom, lieu) values ('Meeting KIIRAAY', 'Stade');
+insert into acc_dates (evenement_id, date) select id, (now() at time zone 'Africa/Dakar')::date from acc_evenements where nom = 'Meeting KIIRAAY';
+insert into acc_zones (evenement_id, nom) select id, z from acc_evenements, unnest(array['Tribune d''honneur', 'Coulisses']) z where nom = 'Meeting KIIRAAY';
+insert into acc_categories (evenement_id, libelle, prefixe, modele) select id, 'VIP', 'VP', 'vip' from acc_evenements where nom = 'Meeting KIIRAAY';
+insert into acc_categories (evenement_id, libelle, prefixe, modele) select id, 'Organisation', 'OR', 'organisation' from acc_evenements where nom = 'Meeting KIIRAAY';
+insert into acc_categorie_zones (categorie_id, zone_id, evenement_id)
+  select c.id, z.id, c.evenement_id from acc_categories c join acc_zones z on z.evenement_id = c.evenement_id and z.nom = 'Tribune d''honneur' where c.prefixe = 'VP';
+insert into acc_postes (evenement_id, nom) select id, 'Entrée principale' from acc_evenements where nom = 'Meeting KIIRAAY';
+insert into acc_postes (evenement_id, nom, zone_id) select e.id, 'Porte tribune', z.id from acc_evenements e join acc_zones z on z.evenement_id = e.id and z.nom = 'Tribune d''honneur' where e.nom = 'Meeting KIIRAAY';
+select t.ok(acc_generer_badges((select id from acc_categories where prefixe = 'VP'), 3) = 3 and acc_generer_badges((select id from acc_categories where prefixe = 'OR'), 2) = 2, 'accès : badges générés en série');
+select t.ok((select string_agg(numero, ',' order by rang) from acc_badges b join acc_categories c on c.id = b.categorie_id where c.prefixe = 'VP') = 'VP101,VP102,VP103', 'accès : numéros VP101, VP102, VP103');
+select acc_generer_badges((select id from acc_categories where prefixe = 'VP'), 1);
+select t.ok(exists (select 1 from acc_badges where numero = 'VP104') and (select count(distinct jeton) from acc_badges) = 6, 'accès : badges ajoutés à la suite, codes tous différents');
+select t.ok((select bool_and(jeton ~ '^AC1[0-9A-F]{32}$') from acc_badges), 'accès : code secret aléatoire, sans le numéro');
+select t.refuse($$update acc_categories set prefixe = 'VX' where prefixe = 'VP'$$, 'accès : préfixe figé une fois les badges créés');
+select t.refuse($$update acc_badges set numero = 'VP999' where numero = 'VP101'$$, 'accès : le numéro d''un badge ne change pas');
+select t.refuse($$insert into acc_badges (evenement_id, categorie_id, rang, numero) select evenement_id, id, 99, 'VP999' from acc_categories where prefixe = 'VP'$$, 'accès : pas de badge créé hors de la génération');
+select t.ok((acc_importer_noms((select id from acc_evenements where nom = 'Meeting KIIRAAY'),
+  '[{"numero":"vp 101","prenom":"Awa","nom":"Diop","place":"A12"},{"numero":"VP999","prenom":"X"},{"numero":"VP101","prenom":"Doublon"}]'::jsonb)) =
+  '{"mis_a_jour":1,"inconnus":["VP999"],"doublons":["VP101"]}'::jsonb, 'accès : import des noms (numéro normalisé, inconnus et doublons signalés)');
+select acc_importer_noms((select id from acc_evenements where nom = 'Meeting KIIRAAY'), '[{"numero":"VP101","nom":"Diop"}]'::jsonb);
+select t.ok((select prenom = 'Awa' and place = 'A12' from acc_badges where numero = 'VP101'), 'accès : une colonne absente du tableau n''efface rien');
+update acc_badges set revoque_le = now() where numero = 'VP103';
+
+select t.qui('bureau@ap2a.sn');
+select t.ok((select count(*) from acc_evenements) = 0 and (select count(*) from acc_badges) = 0, 'accès : le bureau sans ce droit ne voit rien du module');
+select t.refuse($$select acc_scanner((select id from acc_postes limit 1), 'X', 'entree')$$, 'accès : scan refusé sans le droit');
+select t.refuse($$select acc_contexte_scan()$$, 'accès : liste des postes refusée sans le droit');
+select t.ok(not (acc_moi()->>'peut_scanner')::boolean, 'accès : le bureau ne peut pas scanner');
+
+select t.qui('ctrl-ab12@controle.ap2a.invalid');
+select t.ok((acc_moi()->>'controleur')::boolean and (acc_moi()->>'nom') = 'Porte A', 'accès : compte contrôleur reconnu');
+select t.ok((select count(*) from membres) = 0 and (select count(*) from cibles) = 0 and (select count(*) from evenements) = 0, 'accès : le contrôleur ne voit rien de l''AP2A');
+select t.ok((select count(*) from acc_badges) = 0 and (select count(*) from acc_passages) = 0, 'accès : le contrôleur ne lit pas les badges');
+select t.refuse($$select acc_generer_badges((select id from acc_categories limit 1), 5)$$, 'accès : le contrôleur ne génère pas de badges');
+select t.ok(jsonb_array_length(acc_contexte_scan()->0->'postes') = 2, 'accès : le contrôleur voit les postes de l''événement');
+do $$
+declare p_gen uuid; p_trib uuid; r jsonb;
+begin
+  select (x->>'id')::uuid into p_gen from jsonb_array_elements(acc_contexte_scan()->0->'postes') x where x->>'nom' = 'Entrée principale';
+  select (x->>'id')::uuid into p_trib from jsonb_array_elements(acc_contexte_scan()->0->'postes') x where x->>'nom' = 'Porte tribune';
+  r := acc_scanner(p_gen, lower(t.badge('VP101')), 'entree');
+  if r->>'statut' <> 'ok' or r->>'prenom' <> 'Awa' or r->>'place' <> 'A12' or r->'zones' <> '["Tribune d''honneur"]' then raise exception 'ÉCHEC : scan VIP %', r; end if;
+  r := acc_scanner(p_trib, t.badge('VP101'), 'entree');
+  if r->>'statut' <> 'ok' or r->'dernier'->>'poste' <> 'Entrée principale' then raise exception 'ÉCHEC : VIP en tribune %', r; end if;
+  r := acc_scanner(p_trib, t.badge('OR101'), 'entree');
+  if r->>'statut' <> 'zone_refusee' or r->>'prenom' is not null then raise exception 'ÉCHEC : zone refusée %', r; end if;
+  r := acc_scanner(p_gen, t.badge('VP103'), 'entree');
+  if r->>'statut' <> 'revoque' then raise exception 'ÉCHEC : badge annulé %', r; end if;
+  r := acc_scanner(p_gen, 'https://exemple.com/x', 'entree');
+  if r <> '{"statut":"inconnu"}'::jsonb then raise exception 'ÉCHEC : code inconnu %', r; end if;
+  r := acc_scanner(p_gen, t.badge('VP101'), 'sortie');
+  if r->>'statut' <> 'ok' or r->>'sens' <> 'sortie' then raise exception 'ÉCHEC : sortie %', r; end if;
+  raise notice 'ok - accès : scan autorisé, zone refusée, badge annulé, code inconnu, sortie et retour';
+end $$;
+reset role;
+update acc_dates set date = date - 3;
+set role authenticated;
+select t.qui('ctrl-ab12@controle.ap2a.invalid');
+select t.ok((acc_scanner((select (x->>'id')::uuid from jsonb_array_elements(acc_contexte_scan()->0->'postes') x where x->>'nom' = 'Entrée principale'),
+  t.badge('VP102'), 'entree'))->>'statut' = 'hors_date', 'accès : badge refusé un jour sans l''événement');
+reset role;
+update acc_controleurs set actif = false;
+set role authenticated;
+select t.qui('ctrl-ab12@controle.ap2a.invalid');
+select t.refuse($$select acc_scanner((select id from acc_postes limit 1), 'X', 'entree')$$, 'accès : contrôleur désactivé, scan refusé');
+select t.qui('admin@ap2a.sn');
+select t.ok((select count(*) from acc_passages) = 7 and (select count(*) from acc_passages where resultat = 'ok') = 3, 'accès : chaque scan est inscrit');
+select t.ok(exists (select 1 from journal where table_nom = 'acc_badges' and operation = 'UPDATE'), 'accès : noms et annulations dans l''historique');
+reset role;
 \echo 'Tous les tests sont passés.'

@@ -21,6 +21,10 @@ import { RapportAction } from '@/pages/RapportAction'
 import { RapportAnnuel } from '@/pages/RapportAnnuel'
 import { Verification } from '@/pages/Verification'
 import { PortailPartenaire, usePortail } from '@/pages/Portail'
+import { Acces } from '@/pages/Acces'
+import { AccesEvenement } from '@/pages/AccesEvenement'
+import { AccesScan } from '@/pages/AccesScan'
+import { useMoiAcces } from '@/lib/acces'
 import { Cartes } from '@/pages/Cartes'
 import { Evenements } from '@/pages/Evenements'
 import { EvenementDetail } from '@/pages/EvenementDetail'
@@ -92,6 +96,9 @@ export function App() {
         <Route path="kits" element={<Kits />} />
         <Route path="roles" element={<Roles />} />
         <Route path="journal" element={<Journal />} />
+        <Route path="acces" element={<Acces />} />
+        <Route path="acces/scan" element={<AccesScan />} />
+        <Route path="acces/:id" element={<AccesEvenement />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
@@ -101,7 +108,23 @@ export function App() {
 /** Compte sans fiche de membre : partenaire invité, ou personne inconnue. */
 function SansFicheOuPartenaire({ email, deconnecter }: { email?: string; deconnecter: () => void }) {
   const { data, isLoading } = usePortail(true)
-  if (isLoading) return <Chargement />
+  const controle = useMoiAcces()
+  if (isLoading || controle.isLoading) return <Chargement />
+  // Compte contrôleur (module « Contrôle d'accès ») : l'écran de scan, rien d'autre.
+  if (controle.data?.controleur) return <EspaceControleur nom={controle.data.nom} deconnecter={deconnecter} />
   if (data?.acces) return <PortailPartenaire portail={data} deconnecter={deconnecter} />
   return <SansFiche email={email} deconnecter={deconnecter} />
+}
+
+/** Ce que voit un compte contrôleur : le scan des badges et la déconnexion. */
+function EspaceControleur({ nom, deconnecter }: { nom: string | null; deconnecter: () => void }) {
+  return (
+    <div className="min-h-dvh bg-background p-4">
+      <div className="mx-auto mb-4 flex max-w-md items-center justify-between text-sm">
+        <span className="font-medium">{nom}</span>
+        <button onClick={deconnecter} className="text-muted-foreground underline">Se déconnecter</button>
+      </div>
+      <AccesScan />
+    </div>
+  )
 }

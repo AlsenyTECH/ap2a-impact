@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, History, BellRing, CalendarCheck, CalendarHeart, Handshake, Home, ImagePlay, Landmark, MessageCircle, ListChecks, LogOut, Menu, Moon, Package, Palette, Sun, Shapes, ShieldCheck, Target, UsersRound, X } from 'lucide-react'
+import { BarChart3, History, BellRing, CalendarCheck, CalendarHeart, Handshake, Home, ImagePlay, Landmark, MessageCircle, ListChecks, LogOut, Menu, Moon, Package, Palette, Sun, Shapes, ShieldCheck, Target, Ticket, UsersRound, X } from 'lucide-react'
 import { MonProfil } from '@/components/MonProfil'
 import { BandeauHorsLigne } from '@/components/BandeauHorsLigne'
 import { useAuth } from '@/lib/auth'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/design'
 import logo from '@/assets/logo_AP2A.jpeg'
 
-type Lien = { vers: string; libelle: string; icone: typeof Home; droit?: Permission }
+type Lien = { vers: string; libelle: string; icone: typeof Home; droit?: Permission | Permission[] }
 const GROUPES: { titre: string; liens: Lien[] }[] = [
   {
     titre: 'Pilotage',
@@ -21,6 +21,7 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
       { vers: '/evenements', libelle: 'Événements', icone: CalendarHeart },
       { vers: '/rappels', libelle: 'Rappels à envoyer', icone: MessageCircle },
       { vers: '/impact', libelle: 'Impact', icone: BarChart3 },
+      { vers: '/acces', libelle: "Contrôle d'accès", icone: Ticket, droit: ['acces.gerer', 'acces.scanner'] },
     ],
   },
   {
@@ -51,7 +52,7 @@ const BAS = ['/', '/cibles', '/actions', '/suivis', '/impact'].map((v) => TOUS.f
 export function Layout() {
   const { membre, deconnecter, peut } = useAuth()
   // Les réglages réservés n'apparaissent qu'à qui a le droit correspondant.
-  const visible = (l: Lien) => !l.droit || peut(l.droit)
+  const visible = (l: Lien) => !l.droit || (Array.isArray(l.droit) ? l.droit.some(peut) : peut(l.droit))
   const theme = useTheme()
   const autreTheme = theme === 'ap2a' ? 'parcelles' : 'ap2a'
   const libelleTheme = theme === 'ap2a' ? 'Passer au vert des Parcelles' : 'Passer au bleu AP2A'

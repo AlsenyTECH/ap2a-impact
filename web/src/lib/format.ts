@@ -47,6 +47,9 @@ export function date(d: string | null | undefined) {
   return new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** Heure lisible : 14:05. */
+export const heure = (d: string) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+
 export const aujourdhui = () => new Date().toISOString().slice(0, 10)
 
 export const SITUATIONS: { valeur: Situation; libelle: string; couleur: string; aide: string }[] = [

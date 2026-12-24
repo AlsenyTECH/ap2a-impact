@@ -13,6 +13,7 @@ export type Permission =
   | 'partenaires.gerer'
   | 'membres.gerer' | 'membres.supprimer' | 'membres.comptes' | 'roles.gerer'
   | 'referentiels.gerer' | 'vitrine.gerer' | 'rappels.voir' | 'rappels.regler' | 'journal.voir' | 'medical.journal' | 'medical.lire' | 'demo.gerer' | 'annonces.sms'
+  | 'acces.gerer' | 'acces.scanner'
 
 export interface DefinitionDroit { code: Permission; groupe: string; libelle: string; description: string | null; ordre: number }
 

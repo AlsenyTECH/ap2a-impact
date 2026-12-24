@@ -21,6 +21,8 @@ export function numeroIntl(t: string) {
 export function identifiantVersEmail(saisie: string): string {
   const s = saisie.trim().toLowerCase()
   if (s.includes('@')) return s
+  // Compte contrôleur du module « Contrôle d'accès » : CTRL-XXXXX.
+  if (/^ctrl-?[0-9a-z]{4,8}$/.test(s)) return `${s.replace(/^ctrl-?/, 'ctrl-')}@controle.ap2a.invalid`
   return `${numeroIntl(s)}@${DOMAINE_TELEPHONE}`
 }
 
@@ -29,6 +31,7 @@ export const estUnTelephone = (saisie: string) => !saisie.includes('@') && saisi
 /** Compte ouvert par téléphone : le numéro, lisible (77 123 45 67) ; sinon l'email. */
 export function identifiantLisible(email: string | null | undefined): string | null {
   if (!email) return null
+  if (email.endsWith('@controle.ap2a.invalid')) return email.split('@')[0].toUpperCase()
   if (!email.endsWith(`@${DOMAINE_TELEPHONE}`)) return email
   const d = email.split('@')[0]
   const local = d.startsWith('221') && d.length === 12 ? d.slice(3) : `+${d}`
