@@ -24,7 +24,7 @@ export function Acces() {
   if (!gere) {
     return (
       <div className="space-y-5">
-        <EnTete titre="Contrôle d'accès" sousTitre="Contrôle des badges aux entrées des événements à accréditation." />
+        <EnTete titre="KIIRAAY" sousTitre="Contrôle des badges aux entrées des événements à accréditation." />
         <Button asChild size="lg"><Link to="/acces/scan"><ScanLine /> Scanner les badges</Link></Button>
       </div>
     )
@@ -33,7 +33,7 @@ export function Acces() {
   return (
     <div className="space-y-6">
       <EnTete
-        titre="Contrôle d'accès"
+        titre="KIIRAAY"
         sousTitre="Événements à accréditation : badges à QR code, noms des invités, contrôle aux entrées. Séparé du reste de l'application."
         actions={
           <div className="flex flex-wrap gap-2">

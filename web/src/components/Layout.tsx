@@ -21,7 +21,7 @@ const GROUPES: { titre: string; liens: Lien[] }[] = [
       { vers: '/evenements', libelle: 'Événements', icone: CalendarHeart },
       { vers: '/rappels', libelle: 'Rappels à envoyer', icone: MessageCircle },
       { vers: '/impact', libelle: 'Impact', icone: BarChart3 },
-      { vers: '/acces', libelle: "Contrôle d'accès", icone: Ticket, droit: ['acces.gerer', 'acces.scanner'] },
+      { vers: '/acces', libelle: 'KIIRAAY', icone: Ticket, droit: ['acces.gerer', 'acces.scanner'] },
     ],
   },
   {

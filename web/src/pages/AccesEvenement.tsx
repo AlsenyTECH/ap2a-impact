@@ -31,7 +31,7 @@ export function AccesEvenement() {
   const e = data.evenement
   return (
     <div className="space-y-5">
-      <Link to="/acces" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Contrôle d'accès</Link>
+      <Link to="/acces" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> KIIRAAY</Link>
       <EnTete
         titre={e.nom}
         sousTitre={[e.organisateur, e.lieu, data.dates.map((d) => date(d.date)).join(', ')].filter(Boolean).join(' · ')}
