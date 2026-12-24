@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Ban, CalendarPlus, Download, FileSpreadsheet, Plus, Printer, RotateCcw, ScanLine, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
@@ -100,6 +100,7 @@ function Parametrage({ d }: { d: Donnees }) {
           <span>Archivé <span className="text-muted-foreground">(n'apparaît plus au scan)</span></span>
           <Switch checked={e.archive} onCheckedChange={(v) => ecrire(() => supabase.from('acc_evenements').update({ archive: v }).eq('id', e.id))} />
         </label>
+        <SupprimerEvenement id={e.id} nom={e.nom} />
       </Bloc>
 
       <Bloc titre="Dates" aide="Un badge n'est accepté que les jours de l'événement.">
@@ -156,6 +157,39 @@ function Parametrage({ d }: { d: Donnees }) {
       </Bloc>
 
       <div className="lg:col-span-2"><Categories d={d} /></div>
+    </div>
+  )
+}
+
+/** Suppression définitive, confirmée en retapant le nom (utile pendant les essais). */
+function SupprimerEvenement({ id, nom }: { id: string; nom: string }) {
+  const qc = useQueryClient()
+  const aller = useNavigate()
+  const [ouvert, setOuvert] = useState(false)
+  const [saisie, setSaisie] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+
+  async function supprimer() {
+    setEnvoi(true)
+    const { error } = await supabase.rpc('acc_supprimer_evenement', { p_evenement: id })
+    setEnvoi(false)
+    if (error) return toast.error(messageErreur(error))
+    toast.success('Événement supprimé')
+    qc.invalidateQueries({ queryKey: ['acc-evenements'] })
+    aller('/acces')
+  }
+
+  if (!ouvert) {
+    return <button className="text-sm text-destructive hover:underline" onClick={() => setOuvert(true)}><Trash2 className="mr-1 inline size-4" />Supprimer l'événement</button>
+  }
+  return (
+    <div className="space-y-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
+      <p>Tout sera effacé : dates, zones, postes, catégories, <b>tous les badges</b> et tous les passages. Les badges imprimés ne passeront plus. Pour confirmer, tapez le nom de l'événement :</p>
+      <Input value={saisie} onChange={(x) => setSaisie(x.target.value)} placeholder={nom} />
+      <div className="flex gap-2">
+        <Button variant="destructive" size="sm" disabled={envoi || saisie.trim() !== nom.trim()} onClick={supprimer}><Trash2 /> Supprimer définitivement</Button>
+        <Button variant="ghost" size="sm" onClick={() => { setOuvert(false); setSaisie('') }}>Annuler</Button>
+      </div>
     </div>
   )
 }
@@ -257,6 +291,17 @@ function Badges({ d }: { d: Donnees }) {
     qc.invalidateQueries({ queryKey: ['acc-badges', e.id] })
   }
 
+  async function supprimerBadges(c: AccCategorie, n: number) {
+    if (!confirm(`Supprimer les ${n} badge(s) ${c.libelle} et leurs passages ?\n\nLes badges déjà imprimés ne passeront plus au scan. La numérotation repartira de ${c.prefixe}${c.numero_depart}.`)) return
+    setOccupe(c.id)
+    const { error } = await supabase.rpc('acc_supprimer_badges', { p_categorie: c.id })
+    setOccupe(null)
+    if (error) return toast.error(messageErreur(error))
+    toast.success(`Badges ${c.libelle} supprimés`)
+    qc.invalidateQueries({ queryKey: ['acc-badges', e.id] })
+    qc.invalidateQueries({ queryKey: ['acc-passages', e.id] })
+  }
+
   async function imprimer(liste: AccBadge[], nom: string) {
     if (!liste.length) return toast.error('Aucun badge à imprimer')
     setOccupe(nom)
@@ -307,6 +352,9 @@ function Badges({ d }: { d: Donnees }) {
                       imprimer(liste.filter((b) => b.rang >= de && b.rang <= a), `badges-${c.prefixe}-${c.numero_depart + de - 1}-${c.numero_depart + a - 1}`)
                     }}><Download /></Button>
                   </div>
+                  <button className="text-xs text-destructive hover:underline" disabled={!!occupe} onClick={() => supprimerBadges(c, liste.length)}>
+                    Supprimer les {liste.length} badge(s) {c.libelle}
+                  </button>
                 </>
               ) : null}
             </section>

@@ -1080,4 +1080,19 @@ select t.qui('admin@ap2a.sn');
 select t.ok((select count(*) from acc_passages) = 7 and (select count(*) from acc_passages where resultat = 'ok') = 3, 'accès : chaque scan est inscrit');
 select t.ok(exists (select 1 from journal where table_nom = 'acc_badges' and operation = 'UPDATE'), 'accès : noms et annulations dans l''historique');
 reset role;
+
+-- Contrôle d'accès : suppressions (phase de test)
+set role authenticated;
+select t.qui('bureau@ap2a.sn');
+select t.refuse($$select acc_supprimer_evenement((select id from acc_evenements limit 1))$$, 'accès : suppression d''événement refusée sans le droit');
+select t.refuse($$select acc_supprimer_controleur((select id from acc_controleurs limit 1))$$, 'accès : suppression de contrôleur refusée sans le droit');
+select t.qui('admin@ap2a.sn');
+select t.ok(acc_supprimer_badges((select id from acc_categories where prefixe = 'OR')) = 2, 'accès : badges d''une catégorie supprimés');
+select acc_generer_badges((select id from acc_categories where prefixe = 'OR'), 1);
+select t.ok(exists (select 1 from acc_badges where numero = 'OR101'), 'accès : la numérotation repart du premier numéro');
+select acc_supprimer_controleur((select id from acc_controleurs where identifiant = 'CTRL-AB12'));
+select t.ok(not exists (select 1 from acc_controleurs) and not exists (select 1 from auth.users where email like 'ctrl-ab12@%'), 'accès : contrôleur supprimé avec son compte de connexion');
+select acc_supprimer_evenement((select id from acc_evenements where nom = 'Meeting KIIRAAY'));
+select t.ok((select count(*) from acc_evenements) + (select count(*) from acc_badges) + (select count(*) from acc_passages) + (select count(*) from acc_categories) = 0, 'accès : événement supprimé avec badges, catégories et passages');
+reset role;
 \echo 'Tous les tests sont passés.'

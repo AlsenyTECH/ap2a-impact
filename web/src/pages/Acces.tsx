@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Copy, KeyRound, Plus, ScanLine, ShieldCheck, Ticket, UserRoundPlus } from 'lucide-react'
+import { ChevronRight, Copy, KeyRound, Plus, ScanLine, ShieldCheck, Ticket, Trash2, UserRoundPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -141,6 +141,14 @@ function Controleurs() {
     }
   }
 
+  async function supprimer(c: AccControleur) {
+    if (!confirm(`Supprimer le compte « ${c.nom} » (${c.identifiant}) ? Il ne pourra plus se connecter.`)) return
+    const { error } = await supabase.rpc('acc_supprimer_controleur', { p_controleur: c.id })
+    if (error) return toast.error(messageErreur(error))
+    toast.success('Compte supprimé')
+    qc.invalidateQueries({ queryKey: ['acc-controleurs'] })
+  }
+
   async function basculer(c: AccControleur) {
     const { error } = await supabase.from('acc_controleurs').update({ actif: !c.actif }).eq('id', c.id)
     if (error) return toast.error(messageErreur(error))
@@ -156,9 +164,16 @@ function Controleurs() {
           Un membre peut aussi scanner si son rôle a le droit « Scanner les badges » (rôle « Contrôleur d'accès »).
         </p>
       </div>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); appeler({ type: 'controleur', nom }) }}>
-        <Input value={nom} maxLength={80} onChange={(e) => setNom(e.target.value)} placeholder="Nom du compte, ex. Porte A — Moussa" />
-        <Button type="submit" disabled={envoi || !nom.trim()}><UserRoundPlus /> Créer</Button>
+      <form className="space-y-1.5" onSubmit={(e) => {
+        e.preventDefault()
+        if (!nom.trim()) return toast.error('Écrivez d\'abord le nom du contrôleur (ex. Porte A — Moussa), puis touchez Créer')
+        appeler({ type: 'controleur', nom })
+      }}>
+        <label className="text-sm font-medium" htmlFor="nom-controleur">Nom du contrôleur ou du poste</label>
+        <div className="flex gap-2">
+          <Input id="nom-controleur" value={nom} maxLength={80} onChange={(e) => setNom(e.target.value)} placeholder="ex. Porte A — Moussa" />
+          <Button type="submit" disabled={envoi}><UserRoundPlus /> {envoi ? 'Création…' : 'Créer'}</Button>
+        </div>
       </form>
       {isLoading ? <Chargement /> : controleurs.length ? (
         <ul className="divide-y overflow-hidden rounded-2xl bg-card shadow-sm">
@@ -172,6 +187,7 @@ function Controleurs() {
                 <KeyRound />
               </Button>
               <Switch checked={c.actif} onCheckedChange={() => basculer(c)} aria-label={c.actif ? 'Désactiver' : 'Activer'} />
+              <Button variant="ghost" size="sm" disabled={envoi} title="Supprimer le compte" onClick={() => supprimer(c)}><Trash2 /></Button>
             </li>
           ))}
         </ul>
