@@ -19,6 +19,7 @@ import { date, heure } from '@/lib/format'
 import { correspond } from '@/lib/recherche'
 import { messageErreur, supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
+import { estErreurDeChargement, rechargerSiVersionPerimee } from '@/lib/version'
 
 type Donnees = NonNullable<ReturnType<typeof useAccEvenement>['data']>
 
@@ -307,8 +308,24 @@ function Badges({ d }: { d: Donnees }) {
     setOccupe(nom)
     try {
       const octets = await pdfBadges(liste.map((b) => ({ ...b, modele: modele.get(b.categorie_id) ?? 'vip' })))
-      telechargerPdf(octets, `${nom}.pdf`)
+      // Téléphone : le PDF se partage directement (WhatsApp, impression, Fichiers...). Le partage demande
+      // un geste de la personne, d'où le bouton ; sur ordinateur, le fichier se télécharge.
+      const fichier = new File([octets as BlobPart], `${nom}.pdf`, { type: 'application/pdf' })
+      if (navigator.canShare?.({ files: [fichier] })) {
+        toast.success(`PDF prêt : ${liste.length} badge(s)`, {
+          duration: 120_000,
+          action: { label: 'Partager ou imprimer', onClick: () => { navigator.share({ files: [fichier], title: `${nom}.pdf` }).catch(() => undefined) } },
+          cancel: { label: 'Télécharger', onClick: () => telechargerPdf(octets, `${nom}.pdf`) },
+        })
+      } else {
+        telechargerPdf(octets, `${nom}.pdf`)
+      }
     } catch (x) {
+      // Page restée ouverte pendant une mise à jour : on la recharge, puis il suffit de redemander le PDF.
+      if (estErreurDeChargement(x)) {
+        toast.message("L'application vient d'être mise à jour : la page se recharge, redemandez ensuite le PDF.")
+        if (rechargerSiVersionPerimee()) return
+      }
       toast.error(`PDF impossible : ${messageErreur(x)}`)
     } finally {
       setOccupe(null)
