@@ -86,6 +86,7 @@ function NouvelEvenement({ ouvert, fermer }: { ouvert: boolean; fermer: () => vo
         { evenement_id: e.id, libelle: 'VIP', prefixe: 'VP', modele: 'vip', ordre: 1 },
         { evenement_id: e.id, libelle: 'Organisation', prefixe: 'OR', modele: 'organisation', ordre: 2 },
         { evenement_id: e.id, libelle: 'Digital', prefixe: 'DG', modele: 'digital', ordre: 3 },
+        { evenement_id: e.id, libelle: 'Presse', prefixe: 'PR', modele: 'presse', ordre: 4 },
       ]))
       qc.invalidateQueries({ queryKey: ['acc-evenements'] })
       fermer()
@@ -102,7 +103,7 @@ function NouvelEvenement({ ouvert, fermer }: { ouvert: boolean; fermer: () => vo
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Nouvel événement</DialogTitle>
-          <DialogDescription>Les catégories VIP, Organisation et Digital et une entrée principale sont créées d'office : vous les ajusterez ensuite.</DialogDescription>
+          <DialogDescription>Les catégories VIP, Organisation, Digital et Presse et une entrée principale sont créées d'office : vous les ajusterez ensuite.</DialogDescription>
         </DialogHeader>
         <form onSubmit={creer} className="space-y-4">
           <Champ label="Nom de l'événement"><Input required maxLength={120} value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Grand meeting KIIRAAY" /></Champ>

@@ -1019,9 +1019,15 @@ insert into acc_categorie_zones (categorie_id, zone_id, evenement_id)
   select c.id, z.id, c.evenement_id from acc_categories c join acc_zones z on z.evenement_id = c.evenement_id and z.nom = 'Tribune d''honneur' where c.prefixe = 'VP';
 insert into acc_postes (evenement_id, nom) select id, 'Entrée principale' from acc_evenements where nom = 'Meeting KIIRAAY';
 insert into acc_postes (evenement_id, nom, zone_id) select e.id, 'Porte tribune', z.id from acc_evenements e join acc_zones z on z.evenement_id = e.id and z.nom = 'Tribune d''honneur' where e.nom = 'Meeting KIIRAAY';
+insert into acc_categories (evenement_id, libelle, prefixe, modele, numero_depart) select id, 'Presse', 'PR', 'presse', 1 from acc_evenements where nom = 'Meeting KIIRAAY';
+select t.refuse($$insert into acc_categories (evenement_id, libelle, prefixe, modele) select id, 'Faux', 'FX', 'inconnu' from acc_evenements$$, 'accès : modèle de badge inconnu refusé');
 select t.ok(acc_generer_badges((select id from acc_categories where prefixe = 'VP'), 3) = 3 and acc_generer_badges((select id from acc_categories where prefixe = 'OR'), 2) = 2, 'accès : badges générés en série');
 select t.ok((select string_agg(numero, ',' order by rang) from acc_badges b join acc_categories c on c.id = b.categorie_id where c.prefixe = 'VP') = 'VP101,VP102,VP103', 'accès : numéros VP101, VP102, VP103');
 select acc_generer_badges((select id from acc_categories where prefixe = 'VP'), 1);
+select acc_generer_badges((select id from acc_categories where prefixe = 'PR'), 2);
+select t.ok((select string_agg(numero, ',' order by rang) from acc_badges b join acc_categories c on c.id = b.categorie_id where c.prefixe = 'PR') = 'PR1,PR2'
+  and (select count(*) from acc_badges b join acc_categories c on c.id = b.categorie_id where c.prefixe = 'VP') = 4, 'accès : catégorie Presse ajoutée après coup, les badges existants ne bougent pas');
+select acc_supprimer_badges((select id from acc_categories where prefixe = 'PR'));
 select t.ok(exists (select 1 from acc_badges where numero = 'VP104') and (select count(distinct jeton) from acc_badges) = 6, 'accès : badges ajoutés à la suite, codes tous différents');
 select t.ok((select bool_and(jeton ~ '^AC1[0-9A-F]{32}$') from acc_badges), 'accès : code secret aléatoire, sans le numéro');
 select t.refuse($$update acc_categories set prefixe = 'VX' where prefixe = 'VP'$$, 'accès : préfixe figé une fois les badges créés');

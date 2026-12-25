@@ -5,12 +5,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase, verifier } from './supabase'
 
-export type Modele = 'vip' | 'organisation' | 'digital'
-export const MODELES: [Modele, string][] = [['vip', 'VIP (rouge)'], ['organisation', 'Organisation (bleu)'], ['digital', 'Digital (bleu et rouge)']]
+export type Modele = 'vip' | 'organisation' | 'digital' | 'presse'
+export const MODELES: [Modele, string][] = [['vip', 'VIP (rouge)'], ['organisation', 'Organisation (bleu)'], ['digital', 'Digital (bleu et rouge)'], ['presse', 'Presse (bleu nuit)']]
 /** Page du PDF des maquettes (public/maquettes-badges/badges-kiiraay.pdf) pour chaque modèle. */
-const PAGE_MODELE: Record<Modele, number> = { vip: 0, organisation: 1, digital: 2 }
+const PAGE_MODELE: Record<Modele, number> = { vip: 0, organisation: 1, digital: 2, presse: 3 }
 /** Couleur du bandeau de chaque modèle, pour l'écran de scan. */
-export const COULEUR_MODELE: Record<Modele, string> = { vip: '#cf202f', organisation: '#008dce', digital: '#6b3fa0' }
+export const COULEUR_MODELE: Record<Modele, string> = { vip: '#cf202f', organisation: '#008dce', digital: '#6b3fa0', presse: '#0b2a4d' }
 
 export interface AccEvenement { id: string; nom: string; organisateur: string; lieu: string | null; archive: boolean; cree_le: string }
 export interface AccDate { id: string; evenement_id: string; date: string; heure_debut: string | null; heure_fin: string | null }
@@ -142,6 +142,12 @@ export async function pdfBadges(badges: (AccBadge & { modele: Modele })[]): Prom
   doc.setTitle('Badges')
   doc.setCreator('Application AP2A')
   const fonds = await doc.embedPdf(maquettes, [0, 1, 2])
+  // La maquette Presse est dans son propre fichier, chargé seulement s'il y a des badges presse :
+  // le fichier des trois premières maquettes, et donc leurs badges, ne changent pas.
+  if (badges.some((b) => b.modele === 'presse')) {
+    const presse = await (await fetch('/maquettes-badges/badge-presse.pdf')).arrayBuffer()
+    fonds.push(...(await doc.embedPdf(presse, [0])))
+  }
   const police = await doc.embedFont(StandardFonts.HelveticaBold)
   const blanc = rgb(1, 1, 1)
   const noir = rgb(0, 0, 0)
