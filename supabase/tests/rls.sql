@@ -260,6 +260,66 @@ select t.qui('bureau@ap2a.sn');
 update actions set responsable_id = mon_membre_id() where id = :'a1';
 select t.ok(lire_consultations(:'a1') -> 0 ->> 'statut' = 'oriente' and lire_consultations(:'a1') -> 0 -> 'detail' = 'null'::jsonb, 'bureau qui se nomme responsable : résultat sans le détail médical');
 reset role;
+
+-- ===== Contrôle de sécurité de décembre 2026 : tests restés « NULL » et double authentification =====
+insert into auth.users (email) values ('ctrl-zz99@controle.ap2a.invalid');
+insert into acc_controleurs (user_id, identifiant, nom) select id, 'CTRL-ZZ99', 'Porte test' from auth.users where email = 'ctrl-zz99@controle.ap2a.invalid';
+create function t.admin_id() returns uuid language sql security definer as $$ select id from public.membres where email = 'admin@ap2a.sn' $$;
+create function t.nb_cartes_admin() returns bigint language sql security definer as $$ select count(*) from public.cartes where membre_id = t.admin_id() $$;
+create function t.nb_consultations() returns bigint language sql security definer as $$ select count(*) from public.consultations $$;
+grant execute on all functions in schema t to authenticated;
+select t.nb_cartes_admin() as cartes_avant, t.nb_consultations() as consult_avant \gset
+set role authenticated;
+-- F1 : un compte sans fiche de membre (inconnu, contrôleur, partenaire) n'émet la carte de personne.
+select t.qui('inconnu@gmail.com');
+select t.refuse($$select emettre_carte(t.admin_id())$$, 'F1 : compte sans fiche, pas de carte au nom d''un membre');
+select t.refuse($$select definir_photo_membre(t.admin_id(), 'x/y.jpg')$$, 'F16 : compte sans fiche, pas de photo de membre');
+select t.qui('ctrl-zz99@controle.ap2a.invalid');
+select t.refuse($$select emettre_carte(t.admin_id())$$, 'F1 : contrôleur KIIRAAY, pas de carte au nom d''un membre');
+select t.qui('formateur@3fpt.sn');
+select t.refuse($$select emettre_carte(t.admin_id())$$, 'F1 : partenaire, pas de carte au nom d''un membre');
+select t.ok(t.nb_cartes_admin() = :cartes_avant, 'F1 : aucune carte émise ni annulée');
+-- F2, F3 : sans accès de soignant valide, ni lecture ni écriture des consultations.
+select t.qui('inconnu@gmail.com');
+select t.refuse($$select lire_consultations(t.a1())$$, 'F2 : compte sans accès, pas de consultations');
+select t.refuse($$select enregistrer_consultation(t.b1(), 'traite', 'Faux diagnostic')$$, 'F3 : compte sans accès, pas d''écriture médicale');
+select t.qui('ctrl-zz99@controle.ap2a.invalid');
+select t.refuse($$select lire_consultations(t.a1())$$, 'F2 : contrôleur, pas de consultations');
+reset role;
+update acces_partenaires set revoque_le = now() where email = 'medecin@sante.sn';
+set role authenticated;
+select t.qui('medecin@sante.sn');
+select t.refuse($$select lire_consultations(t.a1())$$, 'F2 : soignant dont l''accès est retiré, plus de lecture');
+select t.refuse($$select enregistrer_consultation(t.b1(), 'traite', 'Après retrait')$$, 'F3 : soignant dont l''accès est retiré, plus d''écriture');
+select t.ok(t.nb_consultations() = :consult_avant, 'F3 : aucune consultation ajoutée');
+reset role;
+update acces_partenaires set revoque_le = null where email = 'medecin@sante.sn';
+set role authenticated;
+select t.qui('medecin@sante.sn');
+select t.ok(jsonb_array_length(lire_consultations(:'a1')) = 1, 'soignant en règle : lit toujours ses consultations');
+select t.qui('membre@ap2a.sn');
+select t.ok(jsonb_array_length(lire_consultations(:'a1')) = 1, 'membre de l''équipe : voit toujours le résultat des consultations');
+-- F4 : la double authentification activée par le membre est exigée par la base, même si son rôle ne l'impose pas.
+reset role;
+insert into auth.mfa_factors (user_id, status) select id, 'verified' from auth.users where email = 'coord@ap2a.sn';
+insert into auth.mfa_factors (user_id, status) select id, 'unverified' from auth.users where email = 'coord2@ap2a.sn';
+set role authenticated;
+select t.qui('coord@ap2a.sn', 'aal1');
+select t.ok(not a_permission('actions.creer') and not double_auth_ok() and cardinality(mes_permissions()) = 0, 'F4 : double authentification activée, aucun droit avec le seul mot de passe');
+select t.qui('coord@ap2a.sn', 'aal2');
+select t.ok(a_permission('actions.creer') and double_auth_ok(), 'F4 : avec le code, ses droits');
+select t.qui('coord2@ap2a.sn', 'aal1');
+select t.ok(a_permission('actions.creer'), 'F4 : activation commencée mais pas validée, rien ne change');
+-- F5, F6 : pas d'aperçu des rappels (noms et téléphones) sans le second facteur exigé.
+select t.qui('admin@ap2a.sn', 'aal1');
+select t.refuse($$select mon_apercu_rappels('hebdo')$$, 'F5 : aperçu des rappels refusé sans le code');
+select t.qui('admin@ap2a.sn', 'aal2');
+select t.ok(mon_apercu_rappels('hebdo') is not null, 'F5 : aperçu des rappels avec le code');
+select t.ok(not has_function_privilege('authenticated', 'public.mfa_exigee(uuid)', 'execute'), 'mfa_exigee : pas appelable depuis l''application');
+reset role;
+delete from auth.mfa_factors;
+delete from acc_controleurs where identifiant = 'CTRL-ZZ99';
+delete from auth.users where email = 'ctrl-zz99@controle.ap2a.invalid';
 select set_config('request.jwt.claim.sub', '', false);
 update actions set responsable_id = (t.m('coord@ap2a.sn')).id where id = :'a1';
 insert into roles (nom, permissions) values ('Médecin référent', array['cibles.voir', 'medical.lire']);

@@ -30,3 +30,5 @@ $$;
 grant execute on function auth.uid() to anon, authenticated;
 grant execute on function auth.jwt() to anon, authenticated;
 grant select, insert, delete on storage.objects to authenticated;
+-- Facteurs de double authentification (Supabase Auth) : seulement ce que les règles lisent.
+create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade, status text not null default 'unverified');

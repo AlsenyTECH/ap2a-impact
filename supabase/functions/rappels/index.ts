@@ -336,11 +336,14 @@ Deno.serve(async (req) => {
       const jeton = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
       const { data: u } = await service.auth.getUser(jeton)
       if (!u?.user) return null
-      const { data: m } = await service.from('membres').select('id, prenom, nom, numero_adherent, actif, role_info:roles!membres_role_id_fkey(mfa_obligatoire)').eq('user_id', u.user.id).maybeSingle()
+      const { data: m } = await service.from('membres').select('id, prenom, nom, numero_adherent, actif').eq('user_id', u.user.id).maybeSingle()
       if (!m?.actif) return null
       let aal = 'aal1'
       try { aal = JSON.parse(atob(jeton.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal ?? 'aal1' } catch { /* jeton illisible : aal1 */ }
-      const exige = (m.role_info as unknown as { mfa_obligatoire: boolean } | null)?.mfa_obligatoire === true
+      // Second facteur exigé : rôle qui l'impose, ou double authentification activée par le membre lui-même.
+      // Sans réponse claire de la base, on l'exige.
+      const { data: exigeMfa } = await service.rpc('mfa_exigee', { p_user: u.user.id })
+      const exige = exigeMfa !== false
       return { id: m.id, prenom: m.prenom, nom: m.nom, nomComplet: `${m.prenom} ${m.nom} (${m.numero_adherent})`, mfaOk: !exige || aal === 'aal2' }
     }
     // Droit de la personne qui appelle : aucun tant que la double authentification exigée n'est pas validée.
